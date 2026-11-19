@@ -1,11 +1,10 @@
 [Desktop Entry]
-Encoding=UTF-8
 Icon=encrypt
 Name=encrypt
 Comment=Simple, X-platform encryption utility
 Exec=encrypt %f
-Terminal=False
+Terminal=false
 Type=Application
-Categories=GTK;Application;Utility
+Categories=GTK;Utility
 StartupNotify=false
-MimeType=application/x-encrypt
+MimeType=application/x-encrypt;

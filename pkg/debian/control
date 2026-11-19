@@ -1,0 +1,28 @@
+Source: encrypt
+Section: utils
+Priority: optional
+Maintainer: Ashley Anderson <amanderson@albinoloverats.net>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake,
+ pkg-config,
+ libgcrypt20-dev,
+ libcurl4-openssl-dev,
+ liblzma-dev,
+ libgtk-3-dev
+Standards-Version: 4.7.2
+Homepage: https://albinoloverats.net/projects/encrypt
+Rules-Requires-Root: no
+
+Package: encrypt
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends}
+Description: cross-platform file encryption utility
+ Encrypt is a simple, cross-platform file encryption application
+ with both graphical and command-line interfaces.
+ .
+ It supports a range of encryption algorithms, key derivation
+ options and compression, with a consistent interface across
+ supported operating systems.

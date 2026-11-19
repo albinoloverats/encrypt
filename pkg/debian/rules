@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	GIT_CONFIG_COUNT=1                  \
+	GIT_CONFIG_KEY_0=safe.directory     \
+	GIT_CONFIG_VALUE_0="$(CURDIR)"      \
+	dh_auto_configure --                \
+		-DCMAKE_BUILD_TYPE=Release  \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DBUILD_GUI=ON              \
+		-DBUILD_TESTS=OFF           \
+		-DENABLE_COVERAGE=OFF

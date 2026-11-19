@@ -21,11 +21,11 @@ build() {
 	local _project_root="${startdir}/../.."
 	local _build_dir="${srcdir}/build"
 
-	cmake -S "${_project_root}" -B "${_build_dir}"                   \
-		-DCMAKE_BUILD_TYPE=Release                                   \
-		-DCMAKE_INSTALL_PREFIX=/usr                                  \
-		-DBUILD_GUI=ON                                               \
-		-DBUILD_TESTS=OFF                                            \
+	cmake -S "${_project_root}" -B "${_build_dir}" \
+		-DCMAKE_BUILD_TYPE=Release                 \
+		-DCMAKE_INSTALL_PREFIX=/usr                \
+		-DBUILD_GUI=ON                             \
+		-DBUILD_TESTS=OFF                          \
 		-DENABLE_COVERAGE=OFF
 
 	cmake --build "${_build_dir}"

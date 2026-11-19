@@ -48,16 +48,16 @@ if(NOT ENCRYPT_VERSION)
 	message(FATAL_ERROR "VERSION is missing or empty")
 endif()
 
-execute_process(
-	COMMAND git -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse --verify HEAD
+execute_process(COMMAND
+	git -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse --verify HEAD
 	OUTPUT_VARIABLE GIT_COMMIT
 	OUTPUT_STRIP_TRAILING_WHITESPACE
-	RESULT_VARIABLE _git_result
-)
+	RESULT_VARIABLE _git_result)
 if(NOT _git_result EQUAL 0)
 	set(GIT_COMMIT "unknown")
 else()
-	execute_process(COMMAND git -C "${CMAKE_CURRENT_SOURCE_DIR}" status --porcelain
+	execute_process(COMMAND
+		git -C "${CMAKE_CURRENT_SOURCE_DIR}" status --porcelain
 		OUTPUT_VARIABLE _git_status
 		OUTPUT_STRIP_TRAILING_WHITESPACE)
 	if(_git_status)
