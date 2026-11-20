@@ -1,8 +1,7 @@
-Compiling/Installing
-====================
+# Compiling, Installing, and Packaging
 
-Binary Installation
--------------------
+
+## Binary Installation
 
 Use the binary package  and default package installation method for your
 system:
@@ -27,8 +26,8 @@ system:
   - The Google Play Store
 
 
-Compiling from Source
----------------------
+## Compiling from Source
+
 
 ### Dependencies
 
@@ -53,16 +52,19 @@ distributions (but not always).
     cmake --build build
     cmake --install build
 
+
 ### For non-GNU/Linux
 
 For Microsoft Windows and Apple's macOS there are a few prerequisites to
 get a suitable build environment together, but then the instructions are
 the same as above.
 
+
 #### Microsoft Windows
 
 * Install MSYS2 --- https://www.msys2.org/
 * Install all of the above dependencies using MSYS2
+
 
 #### Apple's macOS
 
@@ -73,8 +75,65 @@ the same as above.
 
     cmake --install build --prefix "$PWD/stage"
 
+
 #### Android
 
 * gnu-crypto.jar
 * xz-1.0.jar
 * Android File Dialog - http://code.google.com/p/android-file-dialog/
+
+
+## Packaging For Release
+
+    git config --global --add safe.directory "$GITHUB_WORKSPACE" && git submodule update --init
+
+### Debian
+
+    docker run --name encrypt-debian13                                  \
+        -it                                                             \
+        -v "$PWD/..":/workspace                                         \
+        -w "/workspace/$(basename "$PWD")"                              \
+        debian:13                                                       \
+        bash
+
+    apt-get update
+
+    apt-get install -y --no-install-recommends                          \
+        build-essential                                                 \
+        cmake                                                           \
+        debhelper-compat                                                \
+        dpkg-dev                                                        \
+        fakeroot                                                        \
+        git                                                             \
+        pkg-config                                                      \
+        libgcrypt20-dev                                                 \
+        libcurl4-openssl-dev                                            \
+        liblzma-dev                                                     \
+        libgtk-3-dev
+
+    dpkg-buildpackage --build=binary --no-sign
+
+### Fedora
+
+    docker run --name encrypt-fedora                                    \
+        -it                                                             \
+        -v "$PWD/..":/workspace                                         \
+        -w "/workspace/$(basename "$PWD")"                              \
+        fedora:latest                                                   \
+        bash
+
+    dnf install -y                                                      \
+        gcc                                                             \
+        make                                                            \
+        cmake                                                           \
+        git                                                             \
+        gzip                                                            \
+        rpm-build                                                       \
+        rpmdevtools                                                     \
+        libcurl-devel                                                   \
+        libgcrypt-devel                                                 \
+        gtk3-devel                                                      \
+        pkgconf-pkg-config
+
+    rpmbuild -bb --build-in-place pkg/fedora/encrypt.spec
+

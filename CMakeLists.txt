@@ -271,7 +271,7 @@ if(WIN32)
 endif()
 
 if(NOT WIN32 AND NOT APPLE)
-	set(MANPAGE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/docs/encrypt.1a")
+	set(MANPAGE_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/docs/encrypt.1")
 	set(MANPAGE_BUILD  "${CMAKE_CURRENT_BINARY_DIR}/encrypt.1")
 
 	add_custom_command( OUTPUT "${MANPAGE_BUILD}"
