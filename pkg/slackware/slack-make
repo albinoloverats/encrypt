@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -eu
+
+app=encrypt
+arch=$(uname -m)
+
+build_dir=build
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+project_dir=$(CDPATH= cd -- "${script_dir}/../.." && pwd)
+
+version=$(cat "${project_dir}/VERSION")
+
+pkgdir="${script_dir}/pkg"
+
+rm -rf "${pkgdir}"
+mkdir -p "${pkgdir}/install"
+
+cmake -S "${project_dir}" -B "${project_dir}/${build_dir}"  \
+	-DCMAKE_BUILD_TYPE=Release                              \
+	-DCMAKE_INSTALL_PREFIX=/usr                             \
+	-DBUILD_GUI=ON                                          \
+	-DBUILD_TESTS=OFF                                       \
+	-DENABLE_COVERAGE=OFF
+cmake --build "${project_dir}/${build_dir}" --parallel
+DESTDIR="${pkgdir}" cmake --install "${project_dir}/${build_dir}"
+cp "${script_dir}/slack-desc" "${pkgdir}/install/"
+
+cd "${pkgdir}"
+makepkg -l y -c n "${project_dir}/${app}-${version}-${arch}-1aa.tgz"

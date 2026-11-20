@@ -1,1 +1,0 @@
-pkg/fedora/encrypt.spec

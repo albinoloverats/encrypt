@@ -137,3 +137,33 @@ the same as above.
 
     rpmbuild -bb --build-in-place pkg/fedora/encrypt.spec
 
+### Slackware
+
+    docker run                                                          \
+        --name encrypt-slackware15                                      \
+        -it                                                             \
+        -v "$PWD":/workspace/encrypt                                    \
+        -w /workspace/encrypt                                           \
+        registry.slackware.nl/slackware/slackware-builder:15.0          \
+        /bin/bash
+
+    slackpkg update
+    slackpkg install                                                    \
+        at-spi2-core libXau        libjpeg-turbo                        \
+        atk          libXcomposite libpng                               \
+        binutils     libXcursor    libssh2                              \
+        cairo        libXdamage    libtiff                              \
+        dbus         libXdmcp      libxcb                               \
+        fontconfig   libXext       libxkbcommon                         \
+        freetype     libXfixes     libxml2                              \
+        fribidi      libXft        make                                 \
+        gc           libXi         mesa                                 \
+        gcc          libXinerama   pango                                \
+        gdk-pixbuf2  libXrandr     pcre                                 \
+        glib2        libXrender    pixman                               \
+        graphite2    libXtst       shared-mime-info                     \
+        gtk+3        libarchive    wayland                              \
+        harfbuzz     libepoxy      xorgproto                            \
+        krb5         libglvnd      zstd                                 \
+        libX11       libidn2
+    ldconfig
