@@ -167,3 +167,48 @@ the same as above.
         krb5         libglvnd      zstd                                 \
         libX11       libidn2
     ldconfig
+
+    sh pkg/slackware/slack-make
+
+### Gentoo
+
+    docker run --name encrypt-gentoo                                    \
+        -it                                                             \
+        -v "$PWD/..":/workspace                                         \
+        -w "/workspace/$(basename "$PWD")"                              \
+        gentoo/stage3:latest                                            \
+        /bin/bash
+
+    mkdir -p /etc/portage/package.use
+    cat > /etc/portage/package.use/encrypt <<'EOF'
+        x11-libs/cairo X
+        media-libs/libglvnd X
+        media-libs/freetype harfbuzz
+        EOF
+
+    emerge-webrsync
+    emerge --sync
+    emerge --noreplace
+        dev-build/cmake                                                 \
+        dev-build/make                                                  \
+        dev-vcs/git                                                     \
+        dev-libs/libgcrypt                                              \
+        net-misc/curl                                                   \
+        app-arch/xz-utils                                               \
+        x11-libs/gtk+:3
+
+    v=$(cat VERSION)
+    mkdir -p pkg/gentoo/packages
+    chmod 755 /workspace /workspace/encrypt /workspace/encrypt/pkg
+    mv pkg/gentoo/app-crypt/encrypt/encrypt.ebuild "pkg/gentoo/app-crypt/encrypt/encrypt-$v.ebuild"
+    cd pkg/gentoo
+    find . -type d -exec chmod 755 {} \;
+    find . -type f -exec chmod 644 {} \;
+
+    ebuild "app-crypt/encrypt/encrypt-$v.ebuild" manifest
+    PKGDIR="$PWD/packages" ebuild "app-crypt/encrypt/encrypt-$v.ebuild" package
+
+    mkdir /var/cache/binpkgs/app-crypt/encrypt -p
+    cp .../app-crypt/encrypt/encrypt-$v-1.gpkg.tar /var/cache/binpkgs/app-crypt/encrypt
+    emaint binhost --fix
+    emerge --ask --usepkgonly =app-crypt/encrypt-$v
