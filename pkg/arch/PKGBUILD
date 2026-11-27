@@ -3,7 +3,7 @@
 pkgname=encrypt
 pkgver=2027.XX
 pkgrel=1
-pkgdesc="Encrypt is a simple, cross-platform file encryption application with both graphical and command-line interfaces. It supports a range of encryption algorithms, key derivation options and compression, with a consistent interface across supported operating systems."
+pkgdesc="encrypt is a simple, cross-platform file encryption application with both graphical and command-line interfaces. It supports a range of encryption algorithms, key derivation options and compression, with a consistent interface across supported operating systems."
 url="https://albinoloverats.net/projects/encrypt"
 arch=('i686' 'x86_64' 'arm')
 license=('GPL3')

@@ -1,0 +1,14 @@
+bin/decrypt
+bin/encrypt
+share/applications/encrypt.desktop
+share/bash-completion/completions/encrypt
+share/encrypt/encrypt.glade
+share/encrypt/encryptrc
+share/encrypt/magic
+share/man/man1/encrypt.1.gz
+share/pixmaps/encrypt.png
+share/pixmaps/encrypt.svg
+share/pixmaps/encrypt_button.png
+share/pixmaps/encrypt_button.svg
+share/pixmaps/encrypt_key.png
+share/zsh/functions/Completion/Unix/_encrypt

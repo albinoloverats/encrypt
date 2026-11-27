@@ -15,7 +15,7 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: xz-devel
 
 %description
-Encrypt is a simple, cross-platform file encryption application
+encrypt is a simple, cross-platform file encryption application
 with both graphical and command-line interfaces.
 
 It supports a range of encryption algorithms, key derivation
