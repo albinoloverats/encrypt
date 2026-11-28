@@ -89,8 +89,29 @@ the same as above.
 
 ### Arch
 
-TODO: Forgot to document these using a Docker image, as test-packaging
-was just done locally.
+    docker run --name encrypt-archlinux                                 \
+        -it                                                             \
+        -v "$PWD/..":/workspace                                         \
+        -w "/workspace/$(basename "$PWD")"                              \
+        archlinux:base-devel                                            \
+        bash
+
+    pacman -Syu --noconfirm
+    pacman -S --needed --noconfirm                                      \
+        cmake                                                           \
+        git                                                             \
+        gtk3                                                            \
+        libgcrypt                                                       \
+        curl                                                            \
+        xz                                                              \
+        pkgconf
+
+    useradd --create-home --shell /bin/bash builder
+    passwd -d builder
+    su - builder
+
+    cd /workspace/encrypt/pkg/arch
+    makepkg
 
 ### Debian
 
@@ -231,4 +252,38 @@ was just done locally.
         -display gtk
     pkg update
     pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
-    git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
+    git clonoe --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
+
+    cd pkg/freebsd
+    make makesum
+    DEVELOPER=yes BATCH=yes make
+    make package
+
+    pkg add encrypt-2027.XX.pkg
+
+### Solaris
+
+    wget https://github.com/anyvm-org/solaris-builder/releases/download/v2.0.8/solaris-11.4-gcc-14.qcow2.zst
+    unzstd solaris-11.4-gcc-14.qcow2.zst
+    qemu-system-x86_64                                                  \
+        -m 6144                                                         \
+        -smp 2                                                          \
+        -machine pc,accel=kvm,hpet=off,smm=off,graphics=on,vmport=off,usb=on    \
+        -cpu host,kvm=on,l3-cache=on,+hypervisor,migratable=no,+invtsc,pmu=off  \
+        -global kvm-pit.lost_tick_policy=delay                          \
+        -rtc base=utc,clock=host,driftfix=slew                          \
+        -drive file=/home/ashley/solaris-11.4-gcc-14-combined.qcow2,format=qcow2,if=virtio,discard=unmap,detect-zeroes=unmap \
+        -netdev user,id=net0                                            \
+        -device e1000,netdev=net0                                       \
+        -device virtio-balloon-pci                                      \
+        -vga virtio                                                     \
+        -device usb-tablet                                              \
+        -display gtk
+
+    pkg install                                                         \
+        developer/versioning/git                                        \
+        developer/build/pkg-config                                      \
+        library/desktop/gtk3                                            \
+        system/library/security/libgcrypt                               \
+        web/curl                                                        \
+        compress/xz

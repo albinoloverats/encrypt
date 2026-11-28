@@ -11,4 +11,4 @@ share/pixmaps/encrypt.svg
 share/pixmaps/encrypt_button.png
 share/pixmaps/encrypt_button.svg
 share/pixmaps/encrypt_key.png
-share/zsh/functions/Completion/Unix/_encrypt
+share/zsh/site-functions/_encrypt
