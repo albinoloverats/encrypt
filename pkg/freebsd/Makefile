@@ -8,7 +8,7 @@ USE_GITHUB=   yes
 GH_ACCOUNT=   albinoloverats
 GH_PROJECT=   encrypt
 #GH_TAGNAME=   ${DISTVERSION}
-GH_TAGNAME=   9306c725a3c62d9670b6aac89191aa51ad19ee58
+GH_TAGNAME=   5005c44cacf782a3cc78be6892d1f2073fb660e9
 
 GH_TUPLE=     albinoloverats:common:e749f700e829b1ec161729cda2a7a4418077ff1b:common/common
 
