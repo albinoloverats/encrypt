@@ -49,7 +49,7 @@ jobs:
           ENCRYPT_SHA: ${{ github.sha }}
         with:
           release: "15.1"
-          envs: COMMON_SHA,ENCRYPT_SHA
+          envs: COMMON_SHA ENCRYPT_SHA
           prepare: |
             pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
@@ -102,6 +102,7 @@ jobs:
           run: |
             set -eu
             version=$(cat VERSION)
+            ips_version=$(printf '%s\n' "$version" | awk -F. -v OFS=. '{$NF += 0; print}')
             cmake -S . -B build \
               -DCMAKE_BUILD_TYPE=Release \
               -DCMAKE_INSTALL_PREFIX=/usr \
@@ -110,7 +111,7 @@ jobs:
               -DENABLE_COVERAGE=OFF
             cmake --build build --parallel
             DESTDIR="${PWD}/stage" cmake --install build
-            sed "s|pkg://local/encrypt@[^\\\"]*|pkg://local/encrypt@${version}|" \
+            sed "s|pkg://local/encrypt@[^\\\"]*|pkg://local/encrypt@${ips_version}|" \
               pkg/solaris/encrypt.p5m > encrypt.p5m
             pkgdepend generate -md stage encrypt.p5m > encrypt.p5m.2
             pkgdepend resolve -m encrypt.p5m.2
@@ -119,7 +120,7 @@ jobs:
             pkgsend -s repo publish -d stage encrypt.p5m.2.res
             mkdir -p packages/solaris
             pkgrecv -s repo -a -d "packages/solaris/encrypt-${version}.p5p" \
-              "pkg://local/encrypt@${version}"
+              "pkg://local/encrypt@${ips_version}"
             test -s "packages/solaris/encrypt-${version}.p5p"
       - name: Upload package
         uses: actions/upload-artifact@v4
