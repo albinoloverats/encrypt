@@ -336,6 +336,7 @@ TODO...
 
 #### Build
 
+    v=$(cat VERSION)
     cmake -S . -B build                                                 \
         -DCMAKE_BUILD_TYPE=Release                                      \
         -DCMAKE_INSTALL_PREFIX=/usr                                     \
@@ -353,7 +354,7 @@ TODO...
     pkgrepo create repo
     pkgrepo -s repo set publisher/prefix=local
     pkgsend -s repo publish -d stage encrypt.p5m.2.res
-    pkgrecv -s repo -a -d encrypt.p5p pkg://local/encrypt@2027.X
+    pkgrecv -s repo -a -d encrypt.p5p pkg://local/encrypt@$v
 
 #### Install
 
