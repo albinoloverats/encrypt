@@ -345,7 +345,7 @@ TODO...
     cmake --build build
     DESTDIR=stage cmake --install build
 
-    #pkg generate stage > pkg/solaris/encrypt.encrypt.p5m
+    #pkg generate stage > pkg/solaris/encrypt.p5m
     #pkgmogrify pkg/solaris/encrypt.p5m pkg/solaris/encrypt.mog > pkg/solaris/encrypt.p5m.1
     pkgdepend generate -md stage pkg/solaris/encrypt.p5m.1 > encrypt.p5m.2
     pkgdepend resolve -m encrypt.p5m.2
