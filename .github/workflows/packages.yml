@@ -46,9 +46,10 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         env:
           COMMON_SHA: ${{ steps.common.outputs.sha }}
+          ENCRYPT_SHA: ${{ github.sha }}
         with:
           release: "15.1"
-          envs: COMMON_SHA
+          envs: COMMON_SHA,ENCRYPT_SHA
           prepare: |
             pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
@@ -58,15 +59,15 @@ jobs:
             common="albinoloverats:common:${COMMON_SHA}:common/common"
             make -C pkg/freebsd makesum \
               DISTVERSION="${version}" \
-              ENCRYPT_GH_TAGNAME="${GITHUB_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
               GH_TUPLE="${common}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd \
               DISTVERSION="${version}" \
-              ENCRYPT_GH_TAGNAME="${GITHUB_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
               GH_TUPLE="${common}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd package \
               DISTVERSION="${version}" \
-              ENCRYPT_GH_TAGNAME="${GITHUB_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
               GH_TUPLE="${common}"
             mkdir -p packages/freebsd
             find /usr/ports/packages -type f -name 'encrypt-*.pkg' \
