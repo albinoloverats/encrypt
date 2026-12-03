@@ -55,16 +55,15 @@ jobs:
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
           run: |
             set -eu
-            common="albinoloverats:common:${COMMON_SHA}:common/common"
             make -C pkg/freebsd makesum \
               ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
-              GH_TUPLE="${common}"
+              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd \
               ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
-              GH_TUPLE="${common}"
+              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd package \
               ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
-              GH_TUPLE="${common}"
+              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             mkdir -p packages/freebsd
             find /usr/ports/packages -type f -name 'encrypt-*.pkg' \
               -exec cp {} packages/freebsd/ \;
