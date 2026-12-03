@@ -380,8 +380,12 @@ elseif(NOT WIN32)
 		execute_process(
 			COMMAND \"${CMAKE_COMMAND}\" -E create_symlink
 			encrypt
-			\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/\${ENCRYPT_BINDIR}/decrypt\"
+			\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${ENCRYPT_BINDIR}/decrypt\"
+			RESULT_VARIABLE _symlink_result
 		)
+		if(NOT \"\${_symlink_result}\" STREQUAL \"0\")
+			message(FATAL_ERROR \"Could not install decrypt symlink: \${_symlink_result}\")
+		endif()
 	")
 	install(FILES etc/encrypt.glade etc/encryptrc etc/magic DESTINATION "${CMAKE_INSTALL_DATADIR}/encrypt")
 	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
