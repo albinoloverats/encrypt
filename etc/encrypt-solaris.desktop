@@ -1,0 +1,10 @@
+[Desktop Entry]
+Icon=encrypt
+Name=encrypt
+Comment=Simple, X-platform encryption utility
+Exec=/usr/share/encrypt/bin/encrypt %f
+Terminal=false
+Type=Application
+Categories=GTK;Utility
+StartupNotify=false
+MimeType=application/x-encrypt;

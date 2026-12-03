@@ -1,0 +1,26 @@
+dir group=bin mode=0755 owner=root path=usr/share/zsh
+dir group=bin mode=0755 owner=root path=usr/share/man
+dir group=bin mode=0755 owner=root path=usr/share/encrypt
+dir group=bin mode=0755 owner=root path=usr/share/pixmaps
+dir group=bin mode=0755 owner=root path=usr/share/applications
+dir group=bin mode=0755 owner=root path=usr/share/bash-completion
+dir group=bin mode=0755 owner=root path=usr/share/zsh/site-functions
+file usr/share/zsh/site-functions/_encrypt group=bin mode=0644 owner=root path=usr/share/zsh/site-functions/_encrypt
+dir group=bin mode=0755 owner=root path=usr/share/man/man1
+file usr/share/man/man1/encrypt.1.gz group=bin mode=0644 owner=root path=usr/share/man/man1/encrypt.1.gz
+file usr/share/encrypt/bin/encrypt group=bin mode=0755 owner=root path=usr/share/encrypt/bin/encrypt
+link path=usr/share/encrypt/bin/decrypt target=encrypt
+file usr/share/encrypt/magic group=bin mode=0644 owner=root path=usr/share/encrypt/magic
+file usr/share/encrypt/encrypt.glade group=bin mode=0644 owner=root path=usr/share/encrypt/encrypt.glade
+file usr/share/encrypt/encryptrc group=bin mode=0644 owner=root path=usr/share/encrypt/encryptrc
+file usr/share/pixmaps/encrypt_button.png group=bin mode=0644 owner=root path=usr/share/pixmaps/encrypt_button.png
+file usr/share/pixmaps/encrypt.png group=bin mode=0644 owner=root path=usr/share/pixmaps/encrypt.png
+file usr/share/pixmaps/encrypt.svg group=bin mode=0644 owner=root path=usr/share/pixmaps/encrypt.svg
+file usr/share/pixmaps/encrypt_key.png group=bin mode=0644 owner=root path=usr/share/pixmaps/encrypt_key.png
+file usr/share/pixmaps/encrypt_button.svg group=bin mode=0644 owner=root path=usr/share/pixmaps/encrypt_button.svg
+file usr/share/applications/encrypt.desktop group=bin mode=0644 owner=root path=usr/share/applications/encrypt.desktop
+dir group=bin mode=0755 owner=root path=usr/share/bash-completion/completions
+file usr/share/bash-completion/completions/encrypt group=bin mode=0644 owner=root path=usr/share/bash-completion/completions/encrypt
+set name=pkg.fmri value=pkg://local/encrypt@2027.1
+set name=pkg.summary value="Encrypt file encryption utility"
+set name=pkg.description value="A file encryption utility with a GTK interface."

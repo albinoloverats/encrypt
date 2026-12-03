@@ -362,6 +362,11 @@ if(APPLE AND BUILD_GUI)
 		endforeach()
 	]])
 elseif(NOT WIN32)
+	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+		set(ENCRYPT_BINDIR "${CMAKE_INSTALL_DATADIR}/encrypt/bin")
+	else()
+		set(ENCRYPT_BINDIR "${CMAKE_INSTALL_BINDIR}")
+	endif()
 	# Retain the traditional decrypt invocation name on Unix-like systems.
 	add_custom_command(TARGET
 		encrypt
@@ -370,15 +375,20 @@ elseif(NOT WIN32)
 				"$<TARGET_FILE_NAME:encrypt>"
 				"$<TARGET_FILE_DIR:encrypt>/decrypt"
 		VERBATIM)
-	install(TARGETS encrypt RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+	install(TARGETS encrypt RUNTIME DESTINATION "${ENCRYPT_BINDIR}")
 	install(CODE "
 		execute_process(
 			COMMAND \"${CMAKE_COMMAND}\" -E create_symlink
 			encrypt
-			\"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/decrypt\"
-		)")
+			\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/\${ENCRYPT_BINDIR}/decrypt\"
+		)
+	")
 	install(FILES etc/encrypt.glade etc/encryptrc etc/magic DESTINATION "${CMAKE_INSTALL_DATADIR}/encrypt")
-	install(FILES etc/encrypt.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+		install(FILES etc/encrypt-solaris.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" RENAME encrypt.desktop)
+	else()
+		install(FILES etc/encrypt.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+	endif()
 	install(FILES etc/autocomplete.bash DESTINATION "${CMAKE_INSTALL_DATADIR}/bash-completion/completions" RENAME encrypt)
 	install(FILES etc/autocomplete.zsh DESTINATION "${CMAKE_INSTALL_DATADIR}/zsh/site-functions" RENAME _encrypt)
 	install(FILES

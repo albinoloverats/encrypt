@@ -89,6 +89,8 @@ the same as above.
 
 ### Arch
 
+#### Setup
+
     docker run --name encrypt-archlinux                                 \
         -it                                                             \
         -v "$PWD/..":/workspace                                         \
@@ -110,10 +112,18 @@ the same as above.
     passwd -d builder
     su - builder
 
+#### Build
+
     cd /workspace/encrypt/pkg/arch
     makepkg
 
+#### Install
+
+    pacman -U encrypt...
+
 ### Debian
+
+#### Setup
 
     docker run --name encrypt-debian13                                  \
         -it                                                             \
@@ -137,9 +147,17 @@ the same as above.
         liblzma-dev                                                     \
         libgtk-3-dev
 
+#### Build
+
     dpkg-buildpackage --build=binary --no-sign
 
+#### Install
+
+TODO...
+
 ### Fedora
+
+#### Setup
 
     docker run --name encrypt-fedora                                    \
         -it                                                             \
@@ -161,9 +179,17 @@ the same as above.
         gtk3-devel                                                      \
         pkgconf-pkg-config
 
+#### Build
+
     rpmbuild -bb --build-in-place pkg/fedora/encrypt.spec
 
+#### Install
+
+TODO...
+
 ### Slackware
+
+#### Setup
 
     docker run                                                          \
         --name encrypt-slackware15                                      \
@@ -194,9 +220,17 @@ the same as above.
         libX11       libidn2
     ldconfig
 
+#### Build
+
     sh pkg/slackware/slack-make
 
+#### Install
+
+TODO...
+
 ### Gentoo
+
+#### Setup
 
     docker run --name encrypt-gentoo                                    \
         -it                                                             \
@@ -223,6 +257,8 @@ the same as above.
         app-arch/xz-utils                                               \
         x11-libs/gtk+:3
 
+#### Build
+
     v=$(cat VERSION)
     mkdir -p pkg/gentoo/packages
     chmod 755 /workspace /workspace/encrypt /workspace/encrypt/pkg
@@ -234,12 +270,16 @@ the same as above.
     ebuild "app-crypt/encrypt/encrypt-$v.ebuild" manifest
     PKGDIR="$PWD/packages" ebuild "app-crypt/encrypt/encrypt-$v.ebuild" package
 
+#### Install
+
     mkdir /var/cache/binpkgs/app-crypt/encrypt -p
     cp .../app-crypt/encrypt/encrypt-$v-1.gpkg.tar /var/cache/binpkgs/app-crypt/encrypt
     emaint binhost --fix
     emerge --ask --usepkgonly =app-crypt/encrypt-$v
 
 ### FreeBSD
+
+#### Setup
 
     wget https://download.freebsd.org/releases/VM-IMAGES/15.1-RELEASE/amd64/Latest/FreeBSD-15.1-RELEASE-amd64-ufs.qcow2.xz
     unxz FreeBSD-15.1-RELEASE-amd64-ufs.qcow2.xz
@@ -254,14 +294,20 @@ the same as above.
     pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
     git clonoe --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
 
+#### Build
+
     cd pkg/freebsd
     make makesum
     DEVELOPER=yes BATCH=yes make
     make package
 
+#### Install
+
     pkg add encrypt-2027.XX.pkg
 
 ### Solaris
+
+#### Setup
 
     wget https://github.com/anyvm-org/solaris-builder/releases/download/v2.0.8/solaris-11.4-gcc-14.qcow2.zst
     unzstd solaris-11.4-gcc-14.qcow2.zst
@@ -287,3 +333,28 @@ the same as above.
         system/library/security/libgcrypt                               \
         web/curl                                                        \
         compress/xz
+
+#### Build
+
+    cmake -S . -B build                                                 \
+        -DCMAKE_BUILD_TYPE=Release                                      \
+        -DCMAKE_INSTALL_PREFIX=/usr                                     \
+        -DBUILD_GUI=ON                                                  \
+        -DBUILD_TESTS=OFF                                               \
+        -DENABLE_COVERAGE=OFF
+    cmake --build build
+    DESTDIR=stage cmake --install build
+
+    #pkg generate stage > pkg/solaris/encrypt.encrypt.p5m
+    #pkgmogrify pkg/solaris/encrypt.p5m pkg/solaris/encrypt.mog > pkg/solaris/encrypt.p5m.1
+    pkgdepend generate -md stage pkg/solaris/encrypt.p5m.1 > encrypt.p5m.2
+    pkgdepend resolve -m encrypt.p5m.2
+
+    pkgrepo create repo
+    pkgrepo -s repo set publisher/prefix=local
+    pkgsend -s repo publish -d stage encrypt.p5m.2.res
+    pkgrecv -s repo -a -d encrypt.p5p pkg://local/encrypt@2027.X
+
+#### Install
+
+    pkg install -g encrypt.p5p encrypt
