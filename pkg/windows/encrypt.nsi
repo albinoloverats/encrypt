@@ -29,7 +29,7 @@ ShowUnInstDetails show
 !insertmacro MUI_LANGUAGE "British"
 !insertmacro MUI_RESERVEFILE_INSTALLOPTIONS
 
-VIProductVersion "2027.0.0.0"
+VIProductVersion "2027.1.0.0"
 VIAddVersionKey /LANG=${LANG_BRITISH} "ProductName"      "${PRODUCT_NAME}"
 VIAddVersionKey /LANG=${LANG_BRITISH} "Comments"         "encrypt is a simple, cross platform utility for securing your personal files"
 VIAddVersionKey /LANG=${LANG_BRITISH} "CompanyName"      "${PRODUCT_PUBLISHER}"

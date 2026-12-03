@@ -1,7 +1,7 @@
 # $FreeBSD$
 
 PORTNAME=     encrypt
-DISTVERSION=  2027.XX
+DISTVERSION=  2027.01
 CATEGORIES=   security
 
 USE_GITHUB=   yes

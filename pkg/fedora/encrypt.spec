@@ -1,6 +1,6 @@
 Summary: A simple, X-platform, encryption application
 Name: encrypt
-Version: 2027.XX
+Version: 2027.01
 Release: 1
 URL: https://albinoloverats.net/projects/%{name}
 License: GPL-3.0-or-later
@@ -23,8 +23,8 @@ options and compression, with a consistent interface across
 supported operating systems.
 
 %changelog
-* Fri Nov 20 2026 Ashley Anderson <amanderson@albinoloverats.net> - 2027.XX-1
-- Release of version 2027.XX - see README for details
+* Fri Nov 20 2026 Ashley Anderson <amanderson@albinoloverats.net> - 2027.01-1
+- Release of version 2027.01 - see README for details
 
 %build
 %cmake                          \
