@@ -53,6 +53,7 @@ jobs:
           prepare: |
             pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
+            mkdir -p /usr/ports/packages
           run: |
             set -eu
             make -C pkg/freebsd makesum \
