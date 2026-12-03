@@ -1,0 +1,130 @@
+name: Build macOS package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Universal macOS package
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install MacPorts
+        run: |
+          set -eu
+          installer_pkg="${RUNNER_TEMP}/MacPorts-2.12.7-15-Sequoia.pkg"
+          curl --fail --location --retry 5 \
+            "https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg" \
+            --output "${installer_pkg}"
+          sudo installer -pkg "${installer_pkg}" -target /
+          echo "/opt/local/bin" >> "${GITHUB_PATH}"
+          echo "/opt/local/sbin" >> "${GITHUB_PATH}"
+
+      - name: Configure MacPorts for universal builds
+        run: |
+          set -eu
+          sudo sed -i '' -E \
+            '/^[[:space:]]*(#.*)?universal_archs[[:space:]]/d' \
+            /opt/local/etc/macports/macports.conf
+          printf '%s\n' 'universal_archs arm64 x86_64' \
+            | sudo tee -a /opt/local/etc/macports/macports.conf >/dev/null
+          printf '%s\n' '+universal' \
+            | sudo tee /opt/local/etc/macports/variants.conf >/dev/null
+          sudo /opt/local/bin/port -v selfupdate
+
+      - name: Install build dependencies
+        run: |
+          set -eu
+          sudo /opt/local/bin/port install \
+            pkgconfig libgcrypt curl xz gtk3 librsvg
+          test -x /opt/local/bin/gdk-pixbuf-query-loaders
+          test -f /opt/local/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
+
+      - name: Build universal application bundle
+        run: |
+          set -eu
+          stage="${PWD}/stage"
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${stage}" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DBUILD_GUI=ON \
+            -DBUILD_TESTS=OFF \
+            -DENABLE_COVERAGE=OFF
+          cmake --build build --parallel
+          cmake --install build
+          test -d "${stage}/encrypt.app"
+          test -x "${stage}/encrypt.app/Contents/MacOS/encrypt"
+
+      - name: Verify universal bundle
+        run: |
+          set -eu
+          python3 - "${PWD}/stage/encrypt.app" <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          required_architectures = {"arm64", "x86_64"}
+          checked = 0
+
+          for path in app.rglob("*"):
+              if path.is_symlink() or not path.is_file():
+                  continue
+
+              description = subprocess.run(
+                  ["/usr/bin/file", "-b", str(path)],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              ).stdout
+              if "Mach-O" not in description:
+                  continue
+
+              architectures = set(
+                  subprocess.run(
+                      ["/usr/bin/lipo", "-archs", str(path)],
+                      check=True,
+                      capture_output=True,
+                      text=True,
+                  ).stdout.split()
+              )
+              missing = required_architectures - architectures
+              if missing:
+                  raise SystemExit(
+                      f"{path} lacks universal architectures: {', '.join(sorted(missing))}"
+                  )
+              checked += 1
+
+          if checked == 0:
+              raise SystemExit("No Mach-O files found in the application bundle")
+          print(f"Verified both architectures in {checked} Mach-O files")
+          PY
+
+      - name: Build installer package
+        run: |
+          set -eu
+          version=$(cat VERSION)
+          mkdir -p packages/macos
+          pkgbuild \
+            --component "${PWD}/stage/encrypt.app" \
+            --install-location /Applications \
+            --identifier org.albinoloverats.encrypt \
+            --version "${version}" \
+            "packages/macos/encrypt-${version}-universal.pkg"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypt-macos-universal-${{ github.run_number }}
+          path: packages/macos/
+          if-no-files-found: error
+          retention-days: 14
