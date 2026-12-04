@@ -305,11 +305,7 @@ if(APPLE AND BUILD_GUI)
 		set(_cache "${_frameworks}/loaders.cache")
 
 		# Locate the MacPorts GdkPixbuf cache generator.
-		find_program(_query_loaders
-			NAMES gdk-pixbuf-query-loaders
-			PATHS /opt/local/bin
-			NO_DEFAULT_PATH
-		)
+		find_program(_query_loaders NAMES gdk-pixbuf-query-loaders PATHS /opt/local/bin NO_DEFAULT_PATH)
 
 		if(NOT _query_loaders)
 			message(FATAL_ERROR "Could not find gdk-pixbuf-query-loaders")
@@ -317,11 +313,7 @@ if(APPLE AND BUILD_GUI)
 
 		# Generate the cache before fixup_bundle changes the loader's
 		# dependency paths. This allows the MacPorts utility to load it.
-		execute_process(
-			COMMAND "${_query_loaders}" "${_loader}"
-			OUTPUT_FILE "${_cache}"
-			RESULT_VARIABLE _result
-		)
+		execute_process( COMMAND "${_query_loaders}" "${_loader}" OUTPUT_FILE "${_cache}" RESULT_VARIABLE _result)
 		# Make the loader cache independent of the staging directory.
 		file(READ "${_cache}" _cache_contents)
 		string(REPLACE "\"${_loader}\"" "\"@ENCRYPT_FRAMEWORKS@/libpixbufloader-svg.so\"" _cache_contents "${_cache_contents}")
@@ -403,6 +395,42 @@ elseif(NOT WIN32)
 		pixmaps/encrypt_key.png
 		DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
 	install(FILES "${MANPAGE_BUILD}.gz" DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+elseif(WIN32)
+	install(TARGETS encrypt RUNTIME DESTINATION .)
+	install(FILES etc/encrypt_win.glade etc/encryptrc DESTINATION etc)
+	install(FILES pixmaps/encrypt.png pixmaps/encrypt_button.png pixmaps/encrypt_key.png DESTINATION pixmaps)
+	install(FILES docs/README DESTINATION docs RENAME README.txt)
+	install(FILES docs/CHANGELOG DESTINATION docs RENAME CHANGELOG.txt)
+	install(FILES docs/COPYRIGHT DESTINATION docs RENAME COPYRIGHT.txt)
+	install(FILES docs/GNU_GPLv3_LICENSE DESTINATION docs RENAME GNU_GPLv3_LICENSE.txt)
+	install(FILES docs/GNU_LGPLv3_LICENSE DESTINATION docs RENAME GNU_LGPLv3_LICENSE.txt)
+	install(FILES docs/NewBSD_LICENSE DESTINATION docs RENAME NewBSD_LICENSE.txt)
+	install(FILES docs/MIT_LICENSE DESTINATION docs RENAME MIT_LICENSE.txt)
+	install(FILES docs/Apache_LICENSE DESTINATION docs RENAME Apache_LICENSE.txt)
+
+	# Locate the MinGW runtime directory from the compiler.
+	get_filename_component(MINGW_RUNTIME_BIN "${CMAKE_C_COMPILER}" DIRECTORY)
+
+	install(TARGETS encrypt
+		RUNTIME_DEPENDENCIES
+			DIRECTORIES
+				"${MINGW_RUNTIME_BIN}"
+			PRE_EXCLUDE_REGEXES
+				"^api-ms-"
+				"^ext-ms-"
+			POST_EXCLUDE_REGEXES
+				".*[Ww]indows.*"
+		RUNTIME
+			DESTINATION .
+	)
+
+	configure_file(
+		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/windows/collect-runtime-libs.cmake.in"
+		"${CMAKE_CURRENT_BINARY_DIR}/collect-runtime-libs.cmake"
+		@ONLY
+	)
+	install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/collect-runtime-libs.cmake")
+
 endif()
 
 if(BUILD_TESTS)

@@ -1,0 +1,36 @@
+# Collect dependencies of dynamically loaded GdkPixbuf modules.
+
+set(_stage_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+set(_loader_dir "${_stage_root}/lib/gdk-pixbuf-2.0/2.10.0/loaders")
+
+file(GLOB _loader_modules LIST_DIRECTORIES FALSE "${_loader_dir}/*.dll")
+
+if(NOT _loader_modules)
+	message(FATAL_ERROR "No GdkPixbuf loader DLLs found in ${_loader_dir}")
+endif()
+
+message(STATUS "Scanning ${_loader_modules} for runtime dependencies")
+
+file(GET_RUNTIME_DEPENDENCIES
+	MODULES ${_loader_modules}
+	DIRECTORIES "@MINGW_RUNTIME_BIN@"
+	RESOLVED_DEPENDENCIES_VAR _resolved_dependencies
+	UNRESOLVED_DEPENDENCIES_VAR _unresolved_dependencies
+	PRE_EXCLUDE_REGEXES
+		"^api-ms-"
+		"^ext-ms-"
+)
+
+if(_unresolved_dependencies)
+	message(FATAL_ERROR "Unresolved Windows runtime dependencies: " "${_unresolved_dependencies}")
+endif()
+
+list(REMOVE_DUPLICATES _resolved_dependencies)
+
+if(_resolved_dependencies)
+	list(LENGTH _resolved_dependencies _dependency_count)
+
+	message(STATUS "Installing ${_dependency_count} additional runtime DLLs")
+
+	file(INSTALL DESTINATION "${_stage_root}" TYPE SHARED_LIBRARY FILES ${_resolved_dependencies})
+endif()
