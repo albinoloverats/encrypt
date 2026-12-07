@@ -408,9 +408,22 @@ elseif(WIN32)
 	install(FILES docs/MIT_LICENSE DESTINATION docs RENAME MIT_LICENSE.txt)
 	install(FILES docs/Apache_LICENSE DESTINATION docs RENAME Apache_LICENSE.txt)
 
-	# Locate the MinGW runtime directory from the compiler.
 	get_filename_component(MINGW_RUNTIME_BIN "${CMAKE_C_COMPILER}" DIRECTORY)
+	get_filename_component(MINGW_PREFIX "${MINGW_RUNTIME_BIN}" DIRECTORY)
 
+	install(
+		DIRECTORY "${MINGW_RUNTIME_BIN}/../lib/gdk-pixbuf-2.0/2.10.0/loaders/"
+		DESTINATION lib/gdk-pixbuf-2.0/2.10.0/loaders
+		FILES_MATCHING
+			PATTERN "*.dll"
+	)
+	install(
+		DIRECTORY "${MINGW_PREFIX}/share/glib-2.0/schemas/"
+		DESTINATION share/glib-2.0/schemas
+		FILES_MATCHING
+			PATTERN "*.gschema.xml"
+			PATTERN "*.gschema.override"
+	)
 	install(TARGETS encrypt
 		RUNTIME_DEPENDENCIES
 			DIRECTORIES
@@ -424,12 +437,21 @@ elseif(WIN32)
 			DESTINATION .
 	)
 
+	install(DIRECTORY "${MINGW_PREFIX}/share/icons/Adwaita" "${MINGW_PREFIX}/share/icons/hicolor" DESTINATION share/icons)
+
 	configure_file(
 		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/windows/collect-runtime-libs.cmake.in"
 		"${CMAKE_CURRENT_BINARY_DIR}/collect-runtime-libs.cmake"
 		@ONLY
 	)
 	install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/collect-runtime-libs.cmake")
+
+	configure_file(
+		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/windows/compile-schemas.cmake.in"
+		"${CMAKE_CURRENT_BINARY_DIR}/compile-schemas.cmake"
+		@ONLY
+	)
+	install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/compile-schemas.cmake")
 
 endif()
 

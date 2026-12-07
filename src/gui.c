@@ -346,7 +346,7 @@ static void menu_action_compatibility_change(GSimpleAction *action, GVariant *va
 
 static void menu_add_action(GtkApplication *app, const char *name, GVariant *state, GCallback callback, gpointer data)
 {
-	const GVariantType *type = g_variant_is_of_type(state, G_VARIANT_TYPE_STRING)
+	const GVariantType *type = state && g_variant_is_of_type(state, G_VARIANT_TYPE_STRING)
 		? G_VARIANT_TYPE_STRING
 		: NULL;
 	GSimpleAction *action = state
@@ -609,7 +609,7 @@ G_MODULE_EXPORT gboolean algorithm_combo_callback(GtkComboBox *combo_box, gtk_wi
 		update_config(CONF_CIPHER, list_get(ciphers, cipher - 1));
 		update_config(CONF_HASH,   list_get(hashes,  hash - 1));
 		update_config(CONF_MODE,   list_get(modes,   mode - 1));
-		update_config(CONF_MAC,	list_get(macs,	mac - 1));
+		update_config(CONF_MAC,    list_get(macs,    mac - 1));
 
 		char i[22];
 		snprintf(i, sizeof i, "%" PRIu64, iter);

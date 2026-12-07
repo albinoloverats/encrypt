@@ -1,0 +1,15 @@
+set(_stage_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+set(_schema_dir "${_stage_root}/share/glib-2.0/schemas")
+
+message(STATUS "Compiling GSettings schemas in ${_schema_dir}")
+
+execute_process(
+	COMMAND "@MINGW_RUNTIME_BIN@/glib-compile-schemas.exe"
+			"${_schema_dir}"
+	RESULT_VARIABLE _result
+)
+
+if(NOT _result EQUAL 0)
+	message(FATAL_ERROR "Failed to compile GSettings schemas: ${_result}")
+endif()
+

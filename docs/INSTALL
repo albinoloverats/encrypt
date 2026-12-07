@@ -64,6 +64,13 @@ the same as above.
 
 * Install MSYS2 --- https://www.msys2.org/
 * Install all of the above dependencies using MSYS2
+* Penultimate step to build the installation directory tree:
+
+    cmake --install build --prefix "$PWD/stage"
+
+* Then from pkg/windows:
+
+    C:\Program Files (x86)\NSIS\makensis.exe encrypt.nsi
 
 
 #### Apple's macOS
