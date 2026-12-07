@@ -19,6 +19,8 @@ file(GET_RUNTIME_DEPENDENCIES
 	PRE_EXCLUDE_REGEXES
 		"^api-ms-"
 		"^ext-ms-"
+	POST_EXCLUDE_REGEXES
+		".*[Ww]indows.*"
 )
 
 if(_unresolved_dependencies)

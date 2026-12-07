@@ -8,7 +8,7 @@ output="${workspace}/packages/gentoo"
 
 mkdir -p "${output}"
 
-docker run --rm \
+docker run --interactive --rm \
 	--volume "${workspace}:/workspace/encrypt" \
 	--volume "${output}:/out" \
 	--workdir /workspace/encrypt \
