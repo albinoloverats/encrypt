@@ -302,7 +302,9 @@ endif()
 if(APPLE AND BUILD_GUI)
 	install(TARGETS encrypt BUNDLE DESTINATION .)
 
-	install(FILES "${GDK_PIXBUF_SVG_LOADER}" DESTINATION encrypt.app/Contents/Frameworks)
+	install(FILES "${GDK_PIXBUF_SVG_LOADER}"
+		DESTINATION encrypt.app/Contents/Frameworks
+		PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 
 	install(CODE [[
 		set(_bundle "${CMAKE_INSTALL_PREFIX}/encrypt.app")
@@ -333,31 +335,62 @@ if(APPLE AND BUILD_GUI)
 
 		set(BU_CHMOD_BUNDLE_ITEMS ON)
 
-		# Collect and relocate the application's dependencies, including
-		# those required by the SVG loader.
-		fixup_bundle( "${_bundle}" "${_loader}" "/opt/local/lib")
+		# The prebuilt MacPorts loader lacks space in its Mach-O load commands
+		# for BundleUtilities' longer @executable_path references.
+		get_prerequisites(
+			"${_loader}" _loader_dependencies
+			1 0 "${_bundle}/Contents/MacOS" "/opt/local/lib")
 
-		# The SVG loader is a dynamically loaded module. Its dependencies
-		# must therefore be resolved relative to the module, not the
-		# application's executable.
-		file(GLOB _framework_libraries "${_frameworks}/*.dylib")
+		if(NOT _loader_dependencies)
+			message(FATAL_ERROR "Could not find SVG loader dependencies")
+		endif()
 
-		foreach(_library IN LISTS _framework_libraries)
-			get_filename_component(_name "${_library}" NAME)
+		# Bundle the loader's direct dependencies so its load commands can use
+		# shorter paths relative to the module.
+		foreach(_dependency IN LISTS _loader_dependencies)
+			if(NOT _dependency MATCHES "^/opt/local/lib/")
+				message(FATAL_ERROR "Unexpected SVG loader dependency: ${_dependency}")
+			endif()
+
+			get_filename_component(_name "${_dependency}" NAME)
+			set(_embedded_dependency "${_frameworks}/${_name}")
+
+			if(NOT EXISTS "${_embedded_dependency}")
+				file(COPY "${_dependency}" DESTINATION "${_frameworks}" FOLLOW_SYMLINK_CHAIN)
+			endif()
+
+			if(NOT EXISTS "${_embedded_dependency}")
+				message(FATAL_ERROR "Could not bundle SVG loader dependency: ${_dependency}")
+			endif()
+
+			list(APPEND _embedded_loader_dependencies "${_embedded_dependency}")
+		endforeach()
+
+		fixup_bundle("${_bundle}" "${_embedded_loader_dependencies}" "/opt/local/lib")
+
+		foreach(_dependency IN LISTS _loader_dependencies)
+			get_filename_component(_name "${_dependency}" NAME)
 
 			execute_process(
 				COMMAND "${CMAKE_INSTALL_NAME_TOOL}"
 					-change
-					"@executable_path/../Frameworks/${_name}"
+					"${_dependency}"
 					"@loader_path/${_name}"
 					"${_loader}"
 				RESULT_VARIABLE _result
 			)
 
 			if(NOT _result EQUAL 0)
-				message(FATAL_ERROR "Failed to fix SVG loader dependency: ${_name}")
+				message(FATAL_ERROR "Failed to fix SVG loader dependency: ${_dependency}")
 			endif()
 		endforeach()
+
+		execute_process(COMMAND chmod +x "${_loader}" RESULT_VARIABLE _result)
+		if(NOT _result EQUAL 0)
+			message(FATAL_ERROR "Failed to make SVG loader executable")
+		endif()
+
+		verify_app("${_bundle}")
 	]])
 elseif(NOT WIN32)
 	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
