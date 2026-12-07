@@ -72,6 +72,12 @@ jobs:
               }
               printf "\n"
             }' VERSION)
+          makensis_path=$(cygpath -u "$(type -P makensis)")
+          nsis_root=$(dirname "$(dirname "${makensis_path}")")
+          nsis_language_dir="${nsis_root}/share/nsis/Contrib/Language files"
+          test -d "${nsis_language_dir}"
+          cp pkg/windows/British.nlf "${nsis_language_dir}/British.nlf"
+          cp pkg/windows/British.nsh "${nsis_language_dir}/British.nsh"
           cd pkg/windows
           MSYS2_ARG_CONV_EXCL=/D makensis \
             "/DPRODUCT_VERSION=${version}" \
