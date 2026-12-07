@@ -7,9 +7,17 @@ permissions:
   contents: read
 
 jobs:
-  macos:
-    name: Universal macOS package
-    runs-on: macos-15
+  build:
+    name: Build ${{ matrix.arch }} application
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     steps:
       - name: Checkout
@@ -28,34 +36,24 @@ jobs:
           echo "/opt/local/bin" >> "${GITHUB_PATH}"
           echo "/opt/local/sbin" >> "${GITHUB_PATH}"
 
-      - name: Configure MacPorts for universal builds
+      - name: Install native build dependencies
         run: |
           set -eu
-          sudo sed -i '' -E \
-            '/^[[:space:]]*(#.*)?universal_archs[[:space:]]/d' \
-            /opt/local/etc/macports/macports.conf
-          printf '%s\n' 'universal_archs arm64 x86_64' \
-            | sudo tee -a /opt/local/etc/macports/macports.conf >/dev/null
-          printf '%s\n' '+universal' \
-            | sudo tee /opt/local/etc/macports/variants.conf >/dev/null
+          test "$(uname -m)" = "${{ matrix.arch }}"
           sudo /opt/local/bin/port -v selfupdate
-
-      - name: Install build dependencies
-        run: |
-          set -eu
           sudo /opt/local/bin/port install \
             pkgconfig libgcrypt curl xz gtk3 librsvg
           test -x /opt/local/bin/gdk-pixbuf-query-loaders
           test -f /opt/local/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
 
-      - name: Build universal application bundle
+      - name: Build application bundle
         run: |
           set -eu
           stage="${PWD}/stage"
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${stage}" \
-            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
             -DBUILD_GUI=ON \
             -DBUILD_TESTS=OFF \
             -DENABLE_COVERAGE=OFF
@@ -64,49 +62,187 @@ jobs:
           test -d "${stage}/encrypt.app"
           test -x "${stage}/encrypt.app/Contents/MacOS/encrypt"
 
-      - name: Verify universal bundle
+      - name: Archive application bundle
         run: |
           set -eu
-          python3 - "${PWD}/stage/encrypt.app" <<'PY'
+          mkdir -p artifacts
+          tar -czf "artifacts/encrypt-${{ matrix.arch }}.tar.gz" \
+            -C "${PWD}/stage" encrypt.app
+
+      - name: Upload application bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypt-macos-${{ matrix.arch }}
+          path: artifacts/encrypt-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload MacPorts diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macports-diagnostics-${{ matrix.arch }}
+          path: |
+            /opt/local/var/macports/logs
+            /opt/local/var/macports/build/pango-*/work/build/meson-logs/meson-log.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  package:
+    name: Merge universal app and package
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download arm64 bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: encrypt-macos-arm64
+          path: artifacts/arm64
+
+      - name: Download x86_64 bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: encrypt-macos-x86_64
+          path: artifacts/x86_64
+
+      - name: Merge application architectures
+        run: |
+          set -eu
+          mkdir -p merge/arm64 merge/x86_64 stage
+          tar -xzf artifacts/arm64/encrypt-arm64.tar.gz -C merge/arm64
+          tar -xzf artifacts/x86_64/encrypt-x86_64.tar.gz -C merge/x86_64
+          python3 - merge/arm64/encrypt.app merge/x86_64/encrypt.app stage/encrypt.app <<'PY'
+          import hashlib
+          import os
           import pathlib
+          import shutil
+          import stat
           import subprocess
           import sys
+          import tempfile
 
-          app = pathlib.Path(sys.argv[1])
+          arm_app, intel_app, merged_app = map(pathlib.Path, sys.argv[1:])
           required_architectures = {"arm64", "x86_64"}
-          checked = 0
 
-          for path in app.rglob("*"):
-              if path.is_symlink() or not path.is_file():
-                  continue
+          def entries(root):
+              return {path.relative_to(root) for path in root.rglob("*")}
 
-              description = subprocess.run(
-                  ["/usr/bin/file", "-b", str(path)],
+          arm_entries = entries(arm_app)
+          intel_entries = entries(intel_app)
+          if arm_entries != intel_entries:
+              arm_only = sorted(path.as_posix() for path in arm_entries - intel_entries)
+              intel_only = sorted(path.as_posix() for path in intel_entries - arm_entries)
+              raise SystemExit(
+                  f"Bundle contents differ; arm64-only={arm_only}, x86_64-only={intel_only}"
+              )
+
+          def sha256(path):
+              digest = hashlib.sha256()
+              with path.open("rb") as source:
+                  for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                      digest.update(chunk)
+              return digest.digest()
+
+          def architectures(path):
+              result = subprocess.run(
+                  ["/usr/bin/lipo", "-archs", str(path)],
                   check=True,
                   capture_output=True,
                   text=True,
-              ).stdout
-              if "Mach-O" not in description:
-                  continue
+              )
+              return set(result.stdout.split())
 
-              architectures = set(
-                  subprocess.run(
-                      ["/usr/bin/lipo", "-archs", str(path)],
+          shutil.copytree(arm_app, merged_app, symlinks=True)
+          merged_count = 0
+
+          with tempfile.TemporaryDirectory() as temp_dir:
+              temp_dir = pathlib.Path(temp_dir)
+              for relative_path in sorted(arm_entries, key=lambda path: path.as_posix()):
+                  arm_path = arm_app / relative_path
+                  intel_path = intel_app / relative_path
+                  merged_path = merged_app / relative_path
+
+                  if arm_path.is_symlink() or intel_path.is_symlink():
+                      if not (arm_path.is_symlink() and intel_path.is_symlink()):
+                          raise SystemExit(f"Symlink mismatch at {relative_path}")
+                      if os.readlink(arm_path) != os.readlink(intel_path):
+                          raise SystemExit(f"Symlink targets differ at {relative_path}")
+                      continue
+
+                  arm_is_dir = arm_path.is_dir()
+                  intel_is_dir = intel_path.is_dir()
+                  if arm_is_dir or intel_is_dir:
+                      if not (arm_is_dir and intel_is_dir):
+                          raise SystemExit(f"Directory mismatch at {relative_path}")
+                      continue
+                  if not arm_path.is_file() or not intel_path.is_file():
+                      raise SystemExit(f"Missing regular file at {relative_path}")
+
+                  arm_description = subprocess.run(
+                      ["/usr/bin/file", "-b", str(arm_path)],
                       check=True,
                       capture_output=True,
                       text=True,
-                  ).stdout.split()
-              )
-              missing = required_architectures - architectures
-              if missing:
-                  raise SystemExit(
-                      f"{path} lacks universal architectures: {', '.join(sorted(missing))}"
-                  )
-              checked += 1
+                  ).stdout
+                  intel_description = subprocess.run(
+                      ["/usr/bin/file", "-b", str(intel_path)],
+                      check=True,
+                      capture_output=True,
+                      text=True,
+                  ).stdout
+                  arm_is_macho = "Mach-O" in arm_description
+                  intel_is_macho = "Mach-O" in intel_description
+                  if arm_is_macho != intel_is_macho:
+                      raise SystemExit(f"Mach-O mismatch at {relative_path}")
 
-          if checked == 0:
+                  if not arm_is_macho:
+                      if sha256(arm_path) != sha256(intel_path):
+                          raise SystemExit(f"Non-binary bundle file differs at {relative_path}")
+                      continue
+
+                  arm_archs = architectures(arm_path)
+                  intel_archs = architectures(intel_path)
+                  if "arm64" not in arm_archs or "x86_64" not in intel_archs:
+                      raise SystemExit(
+                          f"Unexpected slices at {relative_path}: "
+                          f"arm64 build={sorted(arm_archs)}, x86_64 build={sorted(intel_archs)}"
+                      )
+
+                  arm_slice = temp_dir / "arm64"
+                  intel_slice = temp_dir / "x86_64"
+                  subprocess.run(
+                      ["/usr/bin/lipo", "-thin", "arm64", str(arm_path), "-output", str(arm_slice)],
+                      check=True,
+                  )
+                  subprocess.run(
+                      ["/usr/bin/lipo", "-thin", "x86_64", str(intel_path), "-output", str(intel_slice)],
+                      check=True,
+                  )
+                  merged_temp = temp_dir / "universal"
+                  subprocess.run(
+                      [
+                          "/usr/bin/lipo",
+                          "-create",
+                          str(arm_slice),
+                          str(intel_slice),
+                          "-output",
+                          str(merged_temp),
+                      ],
+                      check=True,
+                  )
+                  if architectures(merged_temp) != required_architectures:
+                      raise SystemExit(f"Failed to create universal binary at {relative_path}")
+                  os.chmod(merged_temp, stat.S_IMODE(arm_path.stat().st_mode))
+                  merged_temp.replace(merged_path)
+                  merged_count += 1
+
+          if merged_count == 0:
               raise SystemExit("No Mach-O files found in the application bundle")
-          print(f"Verified both architectures in {checked} Mach-O files")
+          print(f"Created universal slices for {merged_count} Mach-O files")
           PY
 
       - name: Build installer package
