@@ -1,0 +1,91 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Configure Git line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up MSYS2 and install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-libgcrypt
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-xz
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-nsis
+
+      - name: Build and stage application
+        run: |
+          set -eu
+          install_prefix=$(cygpath -m "${PWD}/stage")
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${install_prefix}" \
+            -DBUILD_GUI=ON \
+            -DBUILD_TESTS=OFF \
+            -DENABLE_COVERAGE=OFF
+          cmake --build build --parallel
+          cmake --install build
+          test -x stage/encrypt.exe
+          test -f stage/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.dll
+          test -f stage/share/glib-2.0/schemas/gschemas.compiled
+
+      - name: Build NSIS installer
+        run: |
+          set -eu
+          version=$(cat VERSION)
+          vi_version=$(awk -F. '
+            NF > 4 { exit 1 }
+            {
+              for (i = 1; i <= 4; i++) {
+                value = (i <= NF ? $i : 0)
+                if (value !~ /^[0-9]+$/ || value > 65535) exit 1
+                printf "%s%d", (i == 1 ? "" : ".", value)
+              }
+              printf "\n"
+            }' VERSION)
+          cd pkg/windows
+          MSYS2_ARG_CONV_EXCL=/D makensis \
+            "/DPRODUCT_VERSION=${version}" \
+            "/DVI_PRODUCT_VERSION=${vi_version}" \
+            encrypt.nsi
+          installer="encrypt-${version}-install.exe"
+          test -s "${installer}"
+          mkdir -p ../../packages/windows
+          mv "${installer}" ../../packages/windows/
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypt-windows-${{ github.run_number }}
+          path: packages/windows/
+          if-no-files-found: error
+          retention-days: 14

@@ -8,7 +8,12 @@
 !define STAGE_DIR "${__FILEDIR__}\..\..\stage"
 
 !define PRODUCT_NAME       "encrypt"
+!ifndef PRODUCT_VERSION
 !define PRODUCT_VERSION    "2027.01"
+!endif
+!ifndef VI_PRODUCT_VERSION
+!define VI_PRODUCT_VERSION "2027.1.0.0"
+!endif
 !define PRODUCT_PUBLISHER  "albinoloverats ~ Software Development"
 !define PRODUCT_WEB_SITE   "https://albinoloverats.net/projects/encrypt"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\encrypt.exe"
@@ -31,7 +36,7 @@ ShowUnInstDetails show
 !insertmacro MUI_LANGUAGE "British"
 !insertmacro MUI_RESERVEFILE_INSTALLOPTIONS
 
-VIProductVersion "2027.1.0.0"
+VIProductVersion "${VI_PRODUCT_VERSION}"
 VIAddVersionKey /LANG=${LANG_BRITISH} "ProductName"      "${PRODUCT_NAME}"
 VIAddVersionKey /LANG=${LANG_BRITISH} "Comments"         "encrypt is a simple, cross platform utility for securing your personal files"
 VIAddVersionKey /LANG=${LANG_BRITISH} "CompanyName"      "${PRODUCT_PUBLISHER}"
@@ -55,14 +60,32 @@ Function .onInit
 	ReadRegStr $R0 HKLM "${PRODUCT_UNINST_KEY}" "UninstallString"
 	StrCmp $R0 "" done
 
-	FindProcDLL::FindProc "${PRODUCT_NAME}.exe"
-	IntCmp $R0 1 0 notRunning
-		MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
-			"${PRODUCT_NAME} is currently running. $\n$\nClick `OK` to continue or `Cancel` to cancel this upgrade." \
-			IDOK stopRunning
-		Abort
+	nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${PRODUCT_NAME}.exe" /FO CSV /NH'
+	Pop $R0
+	Pop $R1
+	StrCmp $R0 "0" processCheckSucceeded
+	MessageBox MB_OK|MB_ICONSTOP \
+		"Could not check whether ${PRODUCT_NAME} is running. $\n$\n$R1"
+	Abort
+
+	processCheckSucceeded:
+	StrCpy $R0 $R1 1
+	StrCmp $R0 '"' processRunning notRunning
+
+	processRunning:
+	MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
+		"${PRODUCT_NAME} is currently running. $\n$\nClick `OK` to continue or `Cancel` to cancel this upgrade." \
+		IDOK stopRunning
+	Abort
 	stopRunning:
-		KillProcDLL::KillProc "${PRODUCT_NAME}.exe"
+	nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM "${PRODUCT_NAME}.exe"'
+	Pop $R0
+	Pop $R1
+	StrCmp $R0 "0" notRunning
+	MessageBox MB_OK|MB_ICONSTOP \
+		"Could not stop ${PRODUCT_NAME}. $\n$\n$R1"
+	Abort
+
 	notRunning:
 
 	MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \

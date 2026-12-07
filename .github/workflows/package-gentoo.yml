@@ -1,0 +1,29 @@
+name: Build Gentoo package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gentoo:
+    name: Gentoo binary package
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build binary package
+        run: sh .github/scripts/build-gentoo-package.sh
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypt-gentoo-${{ github.run_number }}
+          path: packages/gentoo/
+          if-no-files-found: error
+          retention-days: 14
