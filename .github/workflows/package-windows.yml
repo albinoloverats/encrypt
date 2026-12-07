@@ -55,7 +55,7 @@ jobs:
           cmake --build build --parallel
           cmake --install build
           test -x stage/encrypt.exe
-          test -f stage/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.dll
+          test -f stage/lib/gdk-pixbuf-2.0/2.10.0/loaders/pixbufloader_svg.dll
           test -f stage/share/glib-2.0/schemas/gschemas.compiled
 
       - name: Build NSIS installer
