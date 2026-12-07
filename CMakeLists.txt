@@ -250,6 +250,12 @@ if(BUILD_GUI)
 endif()
 
 if(APPLE AND BUILD_GUI)
+	find_library(COREFOUNDATION_FRAMEWORK CoreFoundation)
+	if(NOT COREFOUNDATION_FRAMEWORK)
+		message(FATAL_ERROR "Could not find the CoreFoundation framework")
+	endif()
+	target_link_libraries(encrypt PRIVATE "${COREFOUNDATION_FRAMEWORK}")
+
 	set(MACOS_RESOURCES
 		etc/encrypt_mac.glade
 		pixmaps/encrypt.icns
