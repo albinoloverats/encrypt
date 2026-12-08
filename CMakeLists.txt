@@ -240,7 +240,8 @@ if(APPLE AND BUILD_GUI)
 	set_target_properties(encrypt PROPERTIES
 		MACOSX_BUNDLE_BUNDLE_NAME "Encrypt"
 		MACOSX_BUNDLE_GUI_IDENTIFIER "org.albinoloverats.encrypt"
-		MACOSX_BUNDLE_ICON_FILE "encrypt.icns")
+		MACOSX_BUNDLE_ICON_FILE "encrypt.icns"
+		INSTALL_RPATH "@executable_path/../Frameworks")
 endif()
 
 if(BUILD_GUI)
@@ -306,11 +307,26 @@ if(APPLE AND BUILD_GUI)
 		DESTINATION encrypt.app/Contents/Frameworks
 		PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 
+	set(_install_name_tool_wrapper "${CMAKE_CURRENT_BINARY_DIR}/install-name-tool-wrapper.sh")
+	configure_file(
+		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/macos/install-name-tool-wrapper.sh"
+		"${_install_name_tool_wrapper}"
+		COPYONLY)
+
+	install(CODE
+		"set(_encrypt_real_install_name_tool [==[${CMAKE_INSTALL_NAME_TOOL}]==])")
+	install(CODE
+		"set(_encrypt_install_name_tool_wrapper [==[${_install_name_tool_wrapper}]==])")
+
 	install(CODE [[
 		set(_bundle "${CMAKE_INSTALL_PREFIX}/encrypt.app")
 		set(_frameworks "${_bundle}/Contents/Frameworks")
 		set(_loader "${_frameworks}/libpixbufloader-svg.so")
 		set(_cache "${_frameworks}/loaders.cache")
+
+		set(CMAKE_INSTALL_NAME_TOOL "${_encrypt_install_name_tool_wrapper}")
+		set(ENV{ENCRYPT_REAL_INSTALL_NAME_TOOL} "${_encrypt_real_install_name_tool}")
+		set(ENV{ENCRYPT_APP_EXECUTABLE} "${_bundle}/Contents/MacOS/encrypt")
 
 		# Locate the MacPorts GdkPixbuf cache generator.
 		find_program(_query_loaders NAMES gdk-pixbuf-query-loaders PATHS /opt/local/bin NO_DEFAULT_PATH)
@@ -335,8 +351,8 @@ if(APPLE AND BUILD_GUI)
 
 		set(BU_CHMOD_BUNDLE_ITEMS ON)
 
-		# The prebuilt MacPorts loader lacks space in its Mach-O load commands
-		# for BundleUtilities' longer @executable_path references.
+		# Use short @rpath references because prebuilt MacPorts libraries do
+		# not reserve enough Mach-O header padding for BundleUtilities paths.
 		get_prerequisites(
 			"${_loader}" _loader_dependencies
 			1 0 "${_bundle}/Contents/MacOS" "/opt/local/lib")
