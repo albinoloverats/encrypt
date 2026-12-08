@@ -156,6 +156,15 @@ jobs:
               )
               return set(result.stdout.split())
 
+          def slice_for(path, arch, available, output):
+              if len(available) == 1:
+                  return path
+              subprocess.run(
+                  ["/usr/bin/lipo", "-thin", arch, str(path), "-output", str(output)],
+                  check=True,
+              )
+              return output
+
           shutil.copytree(arm_app, merged_app, symlinks=True)
           merged_count = 0
 
@@ -212,15 +221,11 @@ jobs:
                           f"arm64 build={sorted(arm_archs)}, x86_64 build={sorted(intel_archs)}"
                       )
 
-                  arm_slice = temp_dir / "arm64"
-                  intel_slice = temp_dir / "x86_64"
-                  subprocess.run(
-                      ["/usr/bin/lipo", "-thin", "arm64", str(arm_path), "-output", str(arm_slice)],
-                      check=True,
+                  arm_slice = slice_for(
+                      arm_path, "arm64", arm_archs, temp_dir / "arm64"
                   )
-                  subprocess.run(
-                      ["/usr/bin/lipo", "-thin", "x86_64", str(intel_path), "-output", str(intel_slice)],
-                      check=True,
+                  intel_slice = slice_for(
+                      intel_path, "x86_64", intel_archs, temp_dir / "x86_64"
                   )
                   merged_temp = temp_dir / "universal"
                   subprocess.run(
