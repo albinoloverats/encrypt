@@ -13,7 +13,7 @@ for argument in "$@"; do
 	target="${argument}"
 done
 
-# Keep BundleUtilities replacements short enough for prebuilt Mach-O headers.
+# Keep bundled library references short enough for prebuilt Mach-O headers.
 framework_prefix='@executable_path/../Frameworks/'
 arguments=()
 
@@ -28,7 +28,9 @@ while (($#)); do
 			new_name="$3"
 			case "${new_name}" in
 				"${framework_prefix}"*)
-					new_name="@rpath/${new_name#"${framework_prefix}"}"
+					if [[ "${target}" != "${ENCRYPT_APP_EXECUTABLE}" ]]; then
+						new_name="@loader_path/${new_name#"${framework_prefix}"}"
+					fi
 					;;
 			esac
 			arguments+=("$1" "${old_name}" "${new_name}")
@@ -53,14 +55,8 @@ while (($#)); do
 				printf '%s\n' "install_name_tool -delete_rpath requires a path" >&2
 				exit 2
 			fi
-			# Preserve the app's run path so its @rpath dependencies resolve.
-			if [[ "${target}" == "${ENCRYPT_APP_EXECUTABLE}" &&
-				"$2" == "@executable_path/../Frameworks" ]]; then
-				shift 2
-			else
-				arguments+=("$1" "$2")
-				shift 2
-			fi
+			arguments+=("$1" "$2")
+			shift 2
 			;;
 		*)
 			arguments+=("$1")

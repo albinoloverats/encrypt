@@ -240,8 +240,7 @@ if(APPLE AND BUILD_GUI)
 	set_target_properties(encrypt PROPERTIES
 		MACOSX_BUNDLE_BUNDLE_NAME "Encrypt"
 		MACOSX_BUNDLE_GUI_IDENTIFIER "org.albinoloverats.encrypt"
-		MACOSX_BUNDLE_ICON_FILE "encrypt.icns"
-		INSTALL_RPATH "@executable_path/../Frameworks")
+		MACOSX_BUNDLE_ICON_FILE "encrypt.icns")
 endif()
 
 if(BUILD_GUI)
@@ -351,8 +350,8 @@ if(APPLE AND BUILD_GUI)
 
 		set(BU_CHMOD_BUNDLE_ITEMS ON)
 
-		# Use short @rpath references because prebuilt MacPorts libraries do
-		# not reserve enough Mach-O header padding for BundleUtilities paths.
+		# Use short @loader_path references for bundled libraries; app
+		# dependencies keep BundleUtilities' resolvable @executable_path paths.
 		get_prerequisites(
 			"${_loader}" _loader_dependencies
 			1 0 "${_bundle}/Contents/MacOS" "/opt/local/lib")
