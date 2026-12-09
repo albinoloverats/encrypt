@@ -2,8 +2,13 @@
 
 set -eu
 
-package=${1:?Usage: build-linux-package.sh <arch|debian|fedora|slackware>}
+package=${1:?Usage: build-package.sh <arch|debian|fedora|gentoo|slackware>}
 workspace=${GITHUB_WORKSPACE:?GITHUB_WORKSPACE must be set}
+
+if [ "${package}" = gentoo ]; then
+	exec sh "${workspace}/.github/scripts/linux/build-gentoo-package.sh"
+fi
+
 output="${workspace}/packages/${package}"
 
 mkdir -p "${output}"
@@ -79,6 +84,8 @@ case "${package}" in
 		find /root/rpmbuild/RPMS -type f -name "encrypt-${version}-*.rpm" -exec cp {} /out/ \;
 		;;
 	slackware)
+		# The image's default mirror has intermittent TLS timeouts on hosted runners.
+		printf '%s\n' 'https://slackware.uk/slackware/slackware64-15.0/' > /etc/slackpkg/mirrors
 		slackpkg -batch=on -default_answer=y update
 		slackpkg -batch=on -default_answer=y install \
 			at-spi2-core libXau libjpeg-turbo atk libXcomposite libpng \

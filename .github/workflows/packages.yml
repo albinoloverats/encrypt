@@ -21,13 +21,13 @@ permissions:
 
 jobs:
   linux:
-    name: ${{ matrix.package }} package
+    name: Build Linux package (${{ matrix.package }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.package == 'gentoo' && 240 || 90 }}
     strategy:
       fail-fast: false
       matrix:
-        package: [arch, debian, fedora, slackware]
+        package: [arch, debian, fedora, gentoo, slackware]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Build package
-        run: sh .github/scripts/build-linux-package.sh "${{ matrix.package }}"
+        run: sh .github/scripts/linux/build-package.sh "${{ matrix.package }}"
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -44,28 +44,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  gentoo:
-    name: Gentoo binary package
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
-          submodules: recursive
-      - name: Build binary package
-        run: sh .github/scripts/build-gentoo-package.sh
-      - name: Upload package
-        uses: actions/upload-artifact@v4
-        with:
-          name: encrypt-gentoo-${{ github.run_number }}
-          path: packages/gentoo/
-          if-no-files-found: error
-          retention-days: 14
-
   windows:
-    name: Windows installer
+    name: Build Windows installer
     runs-on: windows-2025
     timeout-minutes: 90
     defaults:
@@ -98,49 +78,9 @@ jobs:
             mingw-w64-ucrt-x86_64-librsvg
             mingw-w64-ucrt-x86_64-nsis
       - name: Build and stage application
-        run: |
-          set -eu
-          install_prefix=$(cygpath -m "${PWD}/stage")
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="${install_prefix}" \
-            -DBUILD_GUI=ON \
-            -DBUILD_TESTS=OFF \
-            -DENABLE_COVERAGE=OFF
-          cmake --build build --parallel
-          cmake --install build
-          test -x stage/encrypt.exe
-          test -f stage/lib/gdk-pixbuf-2.0/2.10.0/loaders/pixbufloader_svg.dll
-          test -f stage/share/glib-2.0/schemas/gschemas.compiled
+        run: sh .github/scripts/windows/build-application.sh
       - name: Build NSIS installer
-        run: |
-          set -eu
-          version=$(cat VERSION)
-          vi_version=$(awk -F. '
-            NF > 4 { exit 1 }
-            {
-              for (i = 1; i <= 4; i++) {
-                value = (i <= NF ? $i : 0)
-                if (value !~ /^[0-9]+$/ || value > 65535) exit 1
-                printf "%s%d", (i == 1 ? "" : "."), value
-              }
-              printf "\n"
-            }' VERSION)
-          makensis_path=$(cygpath -u "$(type -P makensis)")
-          nsis_root=$(dirname "$(dirname "${makensis_path}")")
-          nsis_language_dir="${nsis_root}/share/nsis/Contrib/Language files"
-          test -d "${nsis_language_dir}"
-          cp pkg/windows/British.nlf "${nsis_language_dir}/British.nlf"
-          cp pkg/windows/British.nsh "${nsis_language_dir}/British.nsh"
-          cd pkg/windows
-          MSYS2_ARG_CONV_EXCL=/D makensis \
-            "/DPRODUCT_VERSION=${version}" \
-            "/DVI_PRODUCT_VERSION=${vi_version}" \
-            encrypt.nsi
-          installer="encrypt-${version}-install.exe"
-          test -s "${installer}"
-          mkdir -p ../../packages/windows
-          mv "${installer}" ../../packages/windows/
+        run: sh .github/scripts/windows/build-installer.sh
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
@@ -150,7 +90,7 @@ jobs:
           retention-days: 14
 
   freebsd:
-    name: FreeBSD package
+    name: Build FreeBSD package
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -174,21 +114,7 @@ jobs:
             pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
             mkdir -p /usr/ports/packages
-          run: |
-            set -eu
-            make -C pkg/freebsd makesum \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
-              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
-            DEVELOPER=yes BATCH=yes make -C pkg/freebsd \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
-              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
-            DEVELOPER=yes BATCH=yes make -C pkg/freebsd package \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
-              ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
-            mkdir -p packages/freebsd
-            find /usr/ports/packages -type f -name 'encrypt-*.pkg' \
-              -exec cp {} packages/freebsd/ \;
-            test -n "$(find packages/freebsd -type f -name '*.pkg' -print -quit)"
+          run: sh .github/scripts/freebsd/build-package.sh
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -198,7 +124,7 @@ jobs:
           retention-days: 14
 
   solaris:
-    name: Solaris package
+    name: Build Solaris package
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -220,29 +146,7 @@ jobs:
               system/library/security/libgcrypt \
               web/curl \
               compress/xz
-          run: |
-            set -eu
-            version=$(cat VERSION)
-            ips_version=$(printf '%s\n' "$version" | awk -F. -v OFS=. '{$NF += 0; print}')
-            cmake -S . -B build \
-              -DCMAKE_BUILD_TYPE=Release \
-              -DCMAKE_INSTALL_PREFIX=/usr \
-              -DBUILD_GUI=ON \
-              -DBUILD_TESTS=OFF \
-              -DENABLE_COVERAGE=OFF
-            cmake --build build --parallel
-            DESTDIR="${PWD}/stage" cmake --install build
-            sed "s|pkg://local/encrypt@[^\\\"]*|pkg://local/encrypt@${ips_version}|" \
-              pkg/solaris/encrypt.p5m > encrypt.p5m
-            pkgdepend generate -md stage encrypt.p5m > encrypt.p5m.2
-            pkgdepend resolve -m encrypt.p5m.2
-            pkgrepo create repo
-            pkgrepo -s repo set publisher/prefix=local
-            pkgsend -s repo publish -d stage encrypt.p5m.2.res
-            mkdir -p packages/solaris
-            pkgrecv -s repo -a -d "packages/solaris/encrypt-${version}.p5p" \
-              "pkg://local/encrypt@${ips_version}"
-            test -s "packages/solaris/encrypt-${version}.p5p"
+          run: sh .github/scripts/solaris/build-package.sh
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -252,7 +156,7 @@ jobs:
           retention-days: 14
 
   macos-build:
-    name: Build ${{ matrix.arch }} application
+    name: Build macOS application (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
@@ -270,45 +174,11 @@ jobs:
           ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Install MacPorts
-        run: |
-          set -eu
-          installer_pkg="${RUNNER_TEMP}/MacPorts-2.12.7-15-Sequoia.pkg"
-          curl --fail --location --retry 5 \
-            "https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg" \
-            --output "${installer_pkg}"
-          sudo installer -pkg "${installer_pkg}" -target /
-          echo "/opt/local/bin" >> "${GITHUB_PATH}"
-          echo "/opt/local/sbin" >> "${GITHUB_PATH}"
+        run: sh .github/scripts/macos/install-macports.sh
       - name: Install native build dependencies
-        run: |
-          set -eu
-          test "$(uname -m)" = "${{ matrix.arch }}"
-          sudo /opt/local/bin/port -v selfupdate
-          sudo /opt/local/bin/port install \
-            pkgconfig libgcrypt curl xz gtk3 librsvg
-          test -x /opt/local/bin/gdk-pixbuf-query-loaders
-          test -f /opt/local/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
-      - name: Build application bundle
-        run: |
-          set -eu
-          stage="${PWD}/stage"
-          cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="${stage}" \
-            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
-            -DBUILD_GUI=ON \
-            -DBUILD_TESTS=OFF \
-            -DENABLE_COVERAGE=OFF
-          cmake --build build --parallel
-          cmake --install build
-          test -d "${stage}/encrypt.app"
-          test -x "${stage}/encrypt.app/Contents/MacOS/encrypt"
-      - name: Archive application bundle
-        run: |
-          set -eu
-          mkdir -p artifacts
-          tar -czf "artifacts/encrypt-${{ matrix.arch }}.tar.gz" \
-            -C "${PWD}/stage" encrypt.app
+        run: sh .github/scripts/macos/install-dependencies.sh "${{ matrix.arch }}"
+      - name: Build and archive application bundle
+        run: sh .github/scripts/macos/build-application.sh "${{ matrix.arch }}"
       - name: Upload application bundle
         uses: actions/upload-artifact@v4
         with:
@@ -328,7 +198,7 @@ jobs:
           retention-days: 7
 
   macos-package:
-    name: Merge universal app and package
+    name: Build universal macOS package
     needs: macos-build
     runs-on: macos-15
     timeout-minutes: 30
@@ -347,157 +217,8 @@ jobs:
         with:
           name: encrypt-macos-x86_64
           path: artifacts/x86_64
-      - name: Merge application architectures
-        run: |
-          set -eu
-          mkdir -p merge/arm64 merge/x86_64 stage
-          tar -xzf artifacts/arm64/encrypt-arm64.tar.gz -C merge/arm64
-          tar -xzf artifacts/x86_64/encrypt-x86_64.tar.gz -C merge/x86_64
-          python3 - merge/arm64/encrypt.app merge/x86_64/encrypt.app stage/encrypt.app <<'PY'
-          import hashlib
-          import os
-          import pathlib
-          import shutil
-          import stat
-          import subprocess
-          import sys
-          import tempfile
-
-          arm_app, intel_app, merged_app = map(pathlib.Path, sys.argv[1:])
-          required_architectures = {"arm64", "x86_64"}
-
-          def entries(root):
-              return {path.relative_to(root) for path in root.rglob("*")}
-
-          arm_entries = entries(arm_app)
-          intel_entries = entries(intel_app)
-          if arm_entries != intel_entries:
-              arm_only = sorted(path.as_posix() for path in arm_entries - intel_entries)
-              intel_only = sorted(path.as_posix() for path in intel_entries - arm_entries)
-              raise SystemExit(
-                  f"Bundle contents differ; arm64-only={arm_only}, x86_64-only={intel_only}"
-              )
-
-          def sha256(path):
-              digest = hashlib.sha256()
-              with path.open("rb") as source:
-                  for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                      digest.update(chunk)
-              return digest.digest()
-
-          def architectures(path):
-              result = subprocess.run(
-                  ["/usr/bin/lipo", "-archs", str(path)],
-                  check=True,
-                  capture_output=True,
-                  text=True,
-              )
-              return set(result.stdout.split())
-
-          def slice_for(path, arch, available, output):
-              if len(available) == 1:
-                  return path
-              subprocess.run(
-                  ["/usr/bin/lipo", "-thin", arch, str(path), "-output", str(output)],
-                  check=True,
-              )
-              return output
-
-          shutil.copytree(arm_app, merged_app, symlinks=True)
-          merged_count = 0
-
-          with tempfile.TemporaryDirectory() as temp_dir:
-              temp_dir = pathlib.Path(temp_dir)
-              for relative_path in sorted(arm_entries, key=lambda path: path.as_posix()):
-                  arm_path = arm_app / relative_path
-                  intel_path = intel_app / relative_path
-                  merged_path = merged_app / relative_path
-
-                  if arm_path.is_symlink() or intel_path.is_symlink():
-                      if not (arm_path.is_symlink() and intel_path.is_symlink()):
-                          raise SystemExit(f"Symlink mismatch at {relative_path}")
-                      if os.readlink(arm_path) != os.readlink(intel_path):
-                          raise SystemExit(f"Symlink targets differ at {relative_path}")
-                      continue
-
-                  arm_is_dir = arm_path.is_dir()
-                  intel_is_dir = intel_path.is_dir()
-                  if arm_is_dir or intel_is_dir:
-                      if not (arm_is_dir and intel_is_dir):
-                          raise SystemExit(f"Directory mismatch at {relative_path}")
-                      continue
-                  if not arm_path.is_file() or not intel_path.is_file():
-                      raise SystemExit(f"Missing regular file at {relative_path}")
-
-                  arm_description = subprocess.run(
-                      ["/usr/bin/file", "-b", str(arm_path)],
-                      check=True,
-                      capture_output=True,
-                      text=True,
-                  ).stdout
-                  intel_description = subprocess.run(
-                      ["/usr/bin/file", "-b", str(intel_path)],
-                      check=True,
-                      capture_output=True,
-                      text=True,
-                  ).stdout
-                  arm_is_macho = "Mach-O" in arm_description
-                  intel_is_macho = "Mach-O" in intel_description
-                  if arm_is_macho != intel_is_macho:
-                      raise SystemExit(f"Mach-O mismatch at {relative_path}")
-
-                  if not arm_is_macho:
-                      if sha256(arm_path) != sha256(intel_path):
-                          raise SystemExit(f"Non-binary bundle file differs at {relative_path}")
-                      continue
-
-                  arm_archs = architectures(arm_path)
-                  intel_archs = architectures(intel_path)
-                  if "arm64" not in arm_archs or "x86_64" not in intel_archs:
-                      raise SystemExit(
-                          f"Unexpected slices at {relative_path}: "
-                          f"arm64 build={sorted(arm_archs)}, x86_64 build={sorted(intel_archs)}"
-                      )
-
-                  arm_slice = slice_for(
-                      arm_path, "arm64", arm_archs, temp_dir / "arm64"
-                  )
-                  intel_slice = slice_for(
-                      intel_path, "x86_64", intel_archs, temp_dir / "x86_64"
-                  )
-                  merged_temp = temp_dir / "universal"
-                  subprocess.run(
-                      [
-                          "/usr/bin/lipo",
-                          "-create",
-                          str(arm_slice),
-                          str(intel_slice),
-                          "-output",
-                          str(merged_temp),
-                      ],
-                      check=True,
-                  )
-                  if architectures(merged_temp) != required_architectures:
-                      raise SystemExit(f"Failed to create universal binary at {relative_path}")
-                  os.chmod(merged_temp, stat.S_IMODE(arm_path.stat().st_mode))
-                  merged_temp.replace(merged_path)
-                  merged_count += 1
-
-          if merged_count == 0:
-              raise SystemExit("No Mach-O files found in the application bundle")
-          print(f"Created universal slices for {merged_count} Mach-O files")
-          PY
-      - name: Build installer package
-        run: |
-          set -eu
-          version=$(cat VERSION)
-          mkdir -p packages/macos
-          pkgbuild \
-            --component "${PWD}/stage/encrypt.app" \
-            --install-location /Applications \
-            --identifier org.albinoloverats.encrypt \
-            --version "${version}" \
-            "packages/macos/encrypt-${version}-universal.pkg"
+      - name: Merge and package universal application
+        run: sh .github/scripts/macos/package-universal.sh
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -507,7 +228,7 @@ jobs:
           retention-days: 14
 
   android:
-    name: Build free and paid apps
+    name: Build Android apps (free and paid)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
