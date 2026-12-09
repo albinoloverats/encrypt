@@ -4,9 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Bare release version; the workflow uses matching -desktop and -android tags
+        description: Bare release version used to select matching tags; still required for branch-head builds
         required: true
         type: string
+      source:
+        description: Build from matching version tags or the latest desktop and android branch heads
+        required: true
+        type: choice
+        options:
+          - tags
+          - branch-heads
+        default: tags
 
 permissions:
   contents: read
@@ -24,7 +32,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Build package
         run: sh .github/scripts/build-linux-package.sh "${{ matrix.package }}"
@@ -44,7 +52,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Build binary package
         run: sh .github/scripts/build-gentoo-package.sh
@@ -70,7 +78,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Set up MSYS2 and install dependencies
         uses: msys2/setup-msys2@v2
@@ -149,7 +157,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Record common submodule revision
         id: common
@@ -158,7 +166,7 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         env:
           COMMON_SHA: ${{ steps.common.outputs.sha }}
-          ENCRYPT_TAG: ${{ inputs.version }}-desktop
+          ENCRYPT_TAG: ${{ inputs.source == 'branch-heads' && 'desktop' || format('{0}-desktop', inputs.version) }}
         with:
           release: "15.1"
           envs: COMMON_SHA ENCRYPT_TAG
@@ -197,7 +205,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Build package in Solaris
         uses: vmactions/solaris-vm@v1
@@ -259,7 +267,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
           submodules: recursive
       - name: Install MacPorts
         run: |
@@ -328,7 +336,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-desktop
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/desktop' || format('refs/tags/{0}-desktop', inputs.version) }}
       - name: Download arm64 bundle
         uses: actions/download-artifact@v4
         with:
@@ -506,7 +514,7 @@ jobs:
       - name: Checkout Android branch
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.version }}-android
+          ref: ${{ inputs.source == 'branch-heads' && 'refs/heads/android' || format('refs/tags/{0}-android', inputs.version) }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
