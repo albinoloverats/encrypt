@@ -2,6 +2,11 @@ name: Build packages
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Bare release version; the workflow uses matching -desktop and -android tags
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Build package
         run: sh .github/scripts/build-linux-package.sh "${{ matrix.package }}"
@@ -38,6 +44,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Build binary package
         run: sh .github/scripts/build-gentoo-package.sh
@@ -63,6 +70,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Set up MSYS2 and install dependencies
         uses: msys2/setup-msys2@v2
@@ -141,6 +149,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Record common submodule revision
         id: common
@@ -149,10 +158,10 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         env:
           COMMON_SHA: ${{ steps.common.outputs.sha }}
-          ENCRYPT_SHA: ${{ github.sha }}
+          ENCRYPT_TAG: ${{ inputs.version }}-desktop
         with:
           release: "15.1"
-          envs: COMMON_SHA ENCRYPT_SHA
+          envs: COMMON_SHA ENCRYPT_TAG
           prepare: |
             pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
             git clone --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
@@ -160,13 +169,13 @@ jobs:
           run: |
             set -eu
             make -C pkg/freebsd makesum \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
               ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
               ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             DEVELOPER=yes BATCH=yes make -C pkg/freebsd package \
-              ENCRYPT_GH_TAGNAME="${ENCRYPT_SHA}" \
+              ENCRYPT_GH_TAGNAME="${ENCRYPT_TAG}" \
               ENCRYPT_COMMON_GH_TAGNAME="${COMMON_SHA}"
             mkdir -p packages/freebsd
             find /usr/ports/packages -type f -name 'encrypt-*.pkg' \
@@ -188,6 +197,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Build package in Solaris
         uses: vmactions/solaris-vm@v1
@@ -249,6 +259,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.version }}-desktop
           submodules: recursive
       - name: Install MacPorts
         run: |
@@ -316,6 +327,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.version }}-desktop
       - name: Download arm64 bundle
         uses: actions/download-artifact@v4
         with:
@@ -482,5 +495,58 @@ jobs:
         with:
           name: encrypt-macos-universal-${{ github.run_number }}
           path: packages/macos/
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Build free and paid apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Android branch
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.version }}-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Build unsigned release APKs and app bundles
+        run: |
+          ./gradlew --no-daemon \
+            :encrypt-free:assembleRelease \
+            :encrypt-free:bundleRelease \
+            :encrypt-paid:assembleRelease \
+            :encrypt-paid:bundleRelease
+
+      - name: Verify build outputs
+        run: |
+          set -eu
+          for app in encrypt-free encrypt-paid; do
+            test -n "$(find "${app}/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+            test -n "$(find "${app}/build/outputs/bundle/release" -maxdepth 1 -type f -name '*.aab' -print -quit)"
+          done
+
+      - name: Upload unsigned Android release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypt-android-unsigned-${{ github.run_number }}
+          path: |
+            encrypt-free/build/outputs/apk/release/*.apk
+            encrypt-free/build/outputs/bundle/release/*.aab
+            encrypt-paid/build/outputs/apk/release/*.apk
+            encrypt-paid/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
