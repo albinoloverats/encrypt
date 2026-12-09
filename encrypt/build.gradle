@@ -8,19 +8,6 @@ android
 		targetSdkVersion 36
 		compileSdk 36
 	}
-	signingConfigs
-	{
-		release
-		{
-		}
-	}
-	buildTypes
-	{
-		release
-		{
-			signingConfig signingConfigs.release
-		}
-	}
 	productFlavors
 	{
 	}

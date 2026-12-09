@@ -11,18 +11,8 @@ android
 		versionCode 24
 		versionName '2025.05.2'
 	}
-	signingConfigs
-	{
-		release
-		{
-		}
-	}
 	buildTypes
 	{
-		release
-		{
-			signingConfig signingConfigs.release
-		}
 		debug
 		{
 			debuggable true
