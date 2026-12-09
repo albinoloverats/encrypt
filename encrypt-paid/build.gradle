@@ -43,8 +43,7 @@ gradle.projectsEvaluated
 dependencies
 {
 	api fileTree(dir: 'libs', include: ['*.jar'])
-	api 'com.android.support:appcompat-v7:30.0.2'
 	api project(':encrypt')
-	compileOnly 'org.projectlombok:lombok:1.18.30'
-	annotationProcessor 'org.projectlombok:lombok:1.18.30'
+	compileOnly 'org.projectlombok:lombok:1.18.48'
+	annotationProcessor 'org.projectlombok:lombok:1.18.48'
 }

@@ -87,6 +87,7 @@ public class MainFree extends Activity
 			Manifest.permission.WRITE_EXTERNAL_STORAGE
 		};
 	private static final int STORAGE_PERMISSION_REQUEST = 1;
+	private static final int NOTIFICATION_PERMISSION_REQUEST = 2;
 
 	private DoubleProgressDialog doubleProgressDialog;
 	private ProgressReceiver progressReceiver;
@@ -127,7 +128,7 @@ public class MainFree extends Activity
 		kdfIterations = settings.getInt(Options.KDF_ITERATIONS.toString(), Crypto.KDF_ITERATIONS_DEFAULT);
 
 		// set up the file chooser button
-		val fChooser = findViewById(R.id.button_file);
+		val fChooser = (Button)findViewById(R.id.button_file);
 		fChooser.setOnClickListener(new FileChooserListener(FileAction.LOAD));
 
 		// set up the file output chooser button
@@ -247,12 +248,12 @@ public class MainFree extends Activity
 		pEntry.setEnabled(false);
 
 		// select key file button
-		val keyButton = findViewById(R.id.button_key);
+		val keyButton = (Button)findViewById(R.id.button_key);
 		keyButton.setOnClickListener(new FileChooserListener(FileAction.KEY));
 		keyButton.setEnabled(false);
 
 		// get reference to encrypt/decrypt button
-		val encButton = findViewById(R.id.button_go);
+		val encButton = (Button)findViewById(R.id.button_go);
 		encButton.setOnClickListener(v ->
 		{
 			createDoubleProgressDialog();
@@ -299,7 +300,11 @@ public class MainFree extends Activity
 	private void checkPermissions()
 	{
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+		{
+			if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+				ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATION_PERMISSION_REQUEST);
 			return;
+		}
 		for (val permission : STORAGE_PERMISSIONS)
 			if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED)
 			{

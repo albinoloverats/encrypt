@@ -20,12 +20,14 @@
 
 package net.albinoloverats.android.encrypt.lib.crypt;
 
+import android.Manifest;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
@@ -298,6 +300,8 @@ public abstract class Crypto extends Service implements Runnable
 		else if (current.size > 0)
 			pct = (int)(100 * current.offset / current.size);
 		notificationBuilder.setProgress(100, pct, false);
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+			return;
 		((NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE)).notify(0, notificationBuilder.build());
 	}
 

@@ -6,7 +6,7 @@ android
 	{
 		minSdkVersion 28
 		targetSdkVersion 36
-		compileSdk 36
+		compileSdk 37
 	}
 	productFlavors
 	{
@@ -33,12 +33,13 @@ gradle.projectsEvaluated
 dependencies
 {
 	api fileTree(dir: 'libs', include: ['*.jar'])
-	api 'com.android.support:appcompat-v7:30.0.2'
+	api 'androidx.core:core:1.19.1'
+	api 'androidx.documentfile:documentfile:1.1.0'
 	api 'org.tukaani:xz:1.9@jar'
 	api 'com.github.albinoloverats:gnu-crypto:2.1.0.2'
-	compileOnly 'org.projectlombok:lombok:1.18.30'
-	annotationProcessor 'org.projectlombok:lombok:1.18.30'
-	testCompileOnly 'org.projectlombok:lombok:1.18.30'
-	testAnnotationProcessor 'org.projectlombok:lombok:1.18.30'
+	compileOnly 'org.projectlombok:lombok:1.18.48'
+	annotationProcessor 'org.projectlombok:lombok:1.18.48'
+	testCompileOnly 'org.projectlombok:lombok:1.18.48'
+	testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
 	testImplementation 'junit:junit:4.13.2'
 }
