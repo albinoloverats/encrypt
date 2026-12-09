@@ -5,23 +5,23 @@ encrypt - 2027.01                                         --- ----- 2027
 About
 -----
 
-encrypt is a simple, cross platform, file encryption application.  It is
-suitable  for any modern  desktop or mobile  operating system.   The GUI
-has been designed to be common across systems and intuitive to use while
-still providing  command-line capabilities for power-users.
+encrypt is a simple, cross-platform file encryption application for both
+desktop and mobile systems.  The desktop application provides both a GTK
+interface and command-line capabilities; Android is provided as a native
+application.
 
-It is  currently available  as a  binary package  for several  GNU/Linux
-distributions:  Arch,  Debian,  Fedora,  Slackware;  as well as FreeBSD,
-Solaris, Apple’s OS X, Microsoft Windows, and Android.  It has also been
-successfully compiled and shown working on Gentoo and Debian GNU/Hurd.
+The Github packaging workflow can build packages or installers for Arch,
+Debian, Fedora, Slackware, Gentoo, FreeBSD, Solaris, Windows, macOS, and
+Android.   Workflow artifacts are not automatically published to package
+repositories or GitHub Releases.
 
-It supports  a wide range of algorithms  (provided by GNU’s libgcrypt or
-gnu-crypto), of which many are common between the two libraries and thus
-allow encrypted  files to be  shared between systems.   (Check that your
-target system  does support your  intended cipher,  as support will vary
-depending on the library available.)
+The available algorithms depend on the cryptographic library used by the
+build. Check that the systems you use support the cipher and options you
+choose if you need to share encrypted files between them.
 
-To report bugs, or to contact the development team, please visit:
+For source-build dependencies and platform-specific instructions, please
+see `docs/INSTALL` in the source tree.   For further project information
+and support, visit:
 https://albinoloverats.net/projects/encrypt
 
 
@@ -31,9 +31,8 @@ Compiling
     cmake -S . -B build
     cmake --build build
 
-For macOS to bundle necessary dependencies you will also need to perform
-the install step,  though for systems this isn’t as important unless you
-actually want to install manually.
+Please see  `docs/INSTALL`  for build dependencies and platform-specific
+instructions. To stage an installation locally:
 
     cmake --install build --prefix "$PWD/stage"
 
@@ -48,16 +47,7 @@ The GUI can also be disabled if desired:
     cmake -S . -B build -DBUILD_GUI=OFF
 
 
-Changelog
----------
-
-* Fix library dependency issue on OS X
-* Fix null pointer exceptions on Android
-* Update debugging information and improve error handling (all desktop)
-* Compile against latest version of dependencies (particularly libgcrypt
-  and gnu-crypto)
-* Unify build configuration
-* Switch to GTK-Quartz on macOS (removes separate XCode project)
+See `docs/CHANGELOG` for the release history.
 
 
 Status
@@ -77,4 +67,4 @@ TODO
   - Thunar (consider plugin)
   - Nautilus (or Files or whatever it’s called now)
   - Konqueror or Dolphin (maybe - it’s Qt based not GTK)
-* Add automated build/test coverage for supported non-Linux platforms
+* Add automated test coverage for supported non-Linux platforms

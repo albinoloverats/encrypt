@@ -1,368 +1,191 @@
-# Compiling, Installing, and Packaging
-
-
-## Binary Installation
-
-Use the binary package  and default package installation method for your
-system:
-
-* Arch
-  - Pacman
-* Debian
-  - dpkg
-* Fedora
-  - yum
-* Slackware
-  - installpkg
-* FreeBSD
-  - Ports
-* Solaris
-  - pkg
-* Windows
-  - The executable installer
-* OS X
-  - The pkg installer
-* Andoird
-  - The Google Play Store
-
-
-## Compiling from Source
-
-
-### Dependencies
-
-To compile from source you will need the following:
-
-* cmake
-* pkgconfig
-* GTK (version 3 or newer)
-* libgcrypt
-* liblzma
-* libcurl
-* pthreads
-* cmocka (for tests)
-
-
-### Linux / FreeBSD / Solaris
-
-Most of the above are installed as part of the base (or core) OS on many
-distributions (but not always).
-
-    cmake -S . -B build
-    cmake --build build
-    cmake --install build
-
-
-### For non-GNU/Linux
-
-For Microsoft Windows and Apple's macOS there are a few prerequisites to
-get a suitable build environment together, but then the instructions are
-the same as above.
-
-
-#### Microsoft Windows
-
-* Install MSYS2 --- https://www.msys2.org/
-* Install all of the above dependencies using MSYS2
-* Penultimate step to build the installation directory tree:
-
-    cmake --install build --prefix "$PWD/stage"
-
-* Then from pkg/windows:
-
-    C:\Program Files (x86)\NSIS\makensis.exe encrypt.nsi
-
-
-#### Apple's macOS
-
-* Install MacPorts --- https://www.macports.org/
-* Install all of the above dependencies using MacPorts. GTK will need to
-  use the options: +Quartz -x11
-* Final step to bundle the dependencies into the application:
-
-    cmake --install build --prefix "$PWD/stage"
-
-
-#### Android
-
-* gnu-crypto.jar
-* xz-1.0.jar
-* Android File Dialog - http://code.google.com/p/android-file-dialog/
-
-
-## Packaging For Release
-
-    git config --global --add safe.directory "$GITHUB_WORKSPACE" && git submodule update --init
-
-### Arch
-
-#### Setup
-
-    docker run --name encrypt-archlinux                                 \
-        -it                                                             \
-        -v "$PWD/..":/workspace                                         \
-        -w "/workspace/$(basename "$PWD")"                              \
-        archlinux:base-devel                                            \
-        bash
-
-    pacman -Syu --noconfirm
-    pacman -S --needed --noconfirm                                      \
-        cmake                                                           \
-        git                                                             \
-        gtk3                                                            \
-        libgcrypt                                                       \
-        curl                                                            \
-        xz                                                              \
-        pkgconf
-
-    useradd --create-home --shell /bin/bash builder
-    passwd -d builder
-    su - builder
-
-#### Build
-
-    cd /workspace/encrypt/pkg/arch
-    makepkg
-
-#### Install
-
-    pacman -U encrypt...
-
-### Debian
-
-#### Setup
-
-    docker run --name encrypt-debian13                                  \
-        -it                                                             \
-        -v "$PWD/..":/workspace                                         \
-        -w "/workspace/$(basename "$PWD")"                              \
-        debian:13                                                       \
-        bash
-
-    apt-get update
-
-    apt-get install -y --no-install-recommends                          \
-        build-essential                                                 \
-        cmake                                                           \
-        debhelper-compat                                                \
-        dpkg-dev                                                        \
-        fakeroot                                                        \
-        git                                                             \
-        pkg-config                                                      \
-        libgcrypt20-dev                                                 \
-        libcurl4-openssl-dev                                            \
-        liblzma-dev                                                     \
-        libgtk-3-dev
-
-#### Build
-
-    dpkg-buildpackage --build=binary --no-sign
-
-#### Install
-
-TODO...
-
-### Fedora
-
-#### Setup
-
-    docker run --name encrypt-fedora                                    \
-        -it                                                             \
-        -v "$PWD/..":/workspace                                         \
-        -w "/workspace/$(basename "$PWD")"                              \
-        fedora:latest                                                   \
-        bash
-
-    dnf install -y                                                      \
-        gcc                                                             \
-        make                                                            \
-        cmake                                                           \
-        git                                                             \
-        gzip                                                            \
-        rpm-build                                                       \
-        rpmdevtools                                                     \
-        libcurl-devel                                                   \
-        libgcrypt-devel                                                 \
-        gtk3-devel                                                      \
-        pkgconf-pkg-config
-
-#### Build
-
-    rpmbuild -bb --build-in-place pkg/fedora/encrypt.spec
-
-#### Install
-
-TODO...
-
-### Slackware
-
-#### Setup
-
-    docker run                                                          \
-        --name encrypt-slackware15                                      \
-        -it                                                             \
-        -v "$PWD":/workspace/encrypt                                    \
-        -w /workspace/encrypt                                           \
-        registry.slackware.nl/slackware/slackware-builder:15.0          \
-        /bin/bash
-
-    slackpkg update
-    slackpkg install                                                    \
-        at-spi2-core libXau        libjpeg-turbo                        \
-        atk          libXcomposite libpng                               \
-        binutils     libXcursor    libssh2                              \
-        cairo        libXdamage    libtiff                              \
-        dbus         libXdmcp      libxcb                               \
-        fontconfig   libXext       libxkbcommon                         \
-        freetype     libXfixes     libxml2                              \
-        fribidi      libXft        make                                 \
-        gc           libXi         mesa                                 \
-        gcc          libXinerama   pango                                \
-        gdk-pixbuf2  libXrandr     pcre                                 \
-        glib2        libXrender    pixman                               \
-        graphite2    libXtst       shared-mime-info                     \
-        gtk+3        libarchive    wayland                              \
-        harfbuzz     libepoxy      xorgproto                            \
-        krb5         libglvnd      zstd                                 \
-        libX11       libidn2
-    ldconfig
-
-#### Build
-
-    sh pkg/slackware/slack-make
-
-#### Install
-
-TODO...
-
-### Gentoo
-
-#### Setup
-
-    docker run --name encrypt-gentoo                                    \
-        -it                                                             \
-        -v "$PWD/..":/workspace                                         \
-        -w "/workspace/$(basename "$PWD")"                              \
-        gentoo/stage3:latest                                            \
-        /bin/bash
-
-    mkdir -p /etc/portage/package.use
-    cat > /etc/portage/package.use/encrypt <<'EOF'
-        x11-libs/cairo X
-        media-libs/libglvnd X
-        media-libs/freetype harfbuzz
-        EOF
-
-    emerge-webrsync
-    emerge --sync
-    emerge --noreplace
-        dev-build/cmake                                                 \
-        dev-build/make                                                  \
-        dev-vcs/git                                                     \
-        dev-libs/libgcrypt                                              \
-        net-misc/curl                                                   \
-        app-arch/xz-utils                                               \
-        x11-libs/gtk+:3
-
-#### Build
-
-    v=$(cat VERSION)
-    mkdir -p pkg/gentoo/packages
-    chmod 755 /workspace /workspace/encrypt /workspace/encrypt/pkg
-    mv pkg/gentoo/app-crypt/encrypt/encrypt.ebuild "pkg/gentoo/app-crypt/encrypt/encrypt-$v.ebuild"
-    cd pkg/gentoo
-    find . -type d -exec chmod 755 {} \;
-    find . -type f -exec chmod 644 {} \;
-
-    ebuild "app-crypt/encrypt/encrypt-$v.ebuild" manifest
-    PKGDIR="$PWD/packages" ebuild "app-crypt/encrypt/encrypt-$v.ebuild" package
-
-#### Install
-
-    mkdir /var/cache/binpkgs/app-crypt/encrypt -p
-    cp .../app-crypt/encrypt/encrypt-$v-1.gpkg.tar /var/cache/binpkgs/app-crypt/encrypt
-    emaint binhost --fix
-    emerge --ask --usepkgonly =app-crypt/encrypt-$v
-
-### FreeBSD
-
-#### Setup
-
-    wget https://download.freebsd.org/releases/VM-IMAGES/15.1-RELEASE/amd64/Latest/FreeBSD-15.1-RELEASE-amd64-ufs.qcow2.xz
-    unxz FreeBSD-15.1-RELEASE-amd64-ufs.qcow2.xz
-    qemu-system-x86_64                                                  \
-        -enable-kvm                                                     \
-        -m 4096                                                         \
-        -smp 4                                                          \
-        -drive file=FreeBSD-15.1-RELEASE-amd64-ufs.qcow2,format=qcow2   \
-        -nic user,model=virtio-net-pci                                  \
-        -display gtk
-    pkg update
-    pkg install -y cmake pkgconf git gtk3 libgcrypt curl FreeBSD-xz
-    git clonoe --depth 1 https://git.FreeBSD.org/ports.git /usr/ports
-
-#### Build
-
-    cd pkg/freebsd
-    make makesum
-    DEVELOPER=yes BATCH=yes make
-    make package
-
-#### Install
-
-    pkg add encrypt-...pkg
-
-### Solaris
-
-#### Setup
-
-    wget https://github.com/anyvm-org/solaris-builder/releases/download/v2.0.8/solaris-11.4-gcc-14.qcow2.zst
-    unzstd solaris-11.4-gcc-14.qcow2.zst
-    qemu-system-x86_64                                                  \
-        -m 6144                                                         \
-        -smp 2                                                          \
-        -machine pc,accel=kvm,hpet=off,smm=off,graphics=on,vmport=off,usb=on    \
-        -cpu host,kvm=on,l3-cache=on,+hypervisor,migratable=no,+invtsc,pmu=off  \
-        -global kvm-pit.lost_tick_policy=delay                          \
-        -rtc base=utc,clock=host,driftfix=slew                          \
-        -drive file=/home/ashley/solaris-11.4-gcc-14-combined.qcow2,format=qcow2,if=virtio,discard=unmap,detect-zeroes=unmap \
-        -netdev user,id=net0                                            \
-        -device e1000,netdev=net0                                       \
-        -device virtio-balloon-pci                                      \
-        -vga virtio                                                     \
-        -device usb-tablet                                              \
-        -display gtk
-
-    pkg install                                                         \
-        developer/versioning/git                                        \
-        developer/build/pkg-config                                      \
-        library/desktop/gtk3                                            \
-        system/library/security/libgcrypt                               \
-        web/curl                                                        \
-        compress/xz
-
-#### Build
-
-    v=$(cat VERSION)
-    cmake -S . -B build                                                 \
-        -DCMAKE_BUILD_TYPE=Release                                      \
-        -DCMAKE_INSTALL_PREFIX=/usr                                     \
-        -DBUILD_GUI=ON                                                  \
-        -DBUILD_TESTS=OFF                                               \
-        -DENABLE_COVERAGE=OFF
-    cmake --build build
-    DESTDIR=stage cmake --install build
-
-    #pkg generate stage > pkg/solaris/encrypt.p5m
-    #pkgmogrify pkg/solaris/encrypt.p5m pkg/solaris/encrypt.mog > pkg/solaris/encrypt.p5m.1
-    pkgdepend generate -md stage pkg/solaris/encrypt.p5m.1 > encrypt.p5m.2
-    pkgdepend resolve -m encrypt.p5m.2
-
-    pkgrepo create repo
-    pkgrepo -s repo set publisher/prefix=local
-    pkgsend -s repo publish -d stage encrypt.p5m.2.res
-    pkgrecv -s repo -a -d encrypt.p5p pkg://local/encrypt@$v
-
-#### Install
-
-    pkg install -g encrypt.p5p encrypt
+# Building, Installing, and Packaging
+
+## Installing a package
+
+Install a package built for your system with its usual package manager:
+the commands below assume the package file is in the current directory.
+Local Linux package builds place files under `packages/<distribution>/`.
+
+| System | Installation method |
+| --- | --- |
+| Arch Linux | `sudo pacman -U encrypt-*.pkg.tar.zst` |
+| Debian or Ubuntu | `sudo apt install ./encrypt_*.deb` |
+| Fedora | `sudo dnf install ./encrypt-*.rpm` |
+| Slackware | `sudo installpkg encrypt-*.tgz` |
+| Gentoo | Install the binary package with Portage; see [Gentoo](#installing-a-gentoo-binary-package) below. |
+| FreeBSD | `sudo pkg add encrypt-*.pkg` |
+| Solaris | `sudo pkg install -g encrypt-<version>.p5p encrypt` |
+| Windows | Run the `encrypt-<version>-install.exe` installer. |
+| macOS | Open `encrypt-<version>-universal.pkg`. |
+| Android | Install from Google Play, or sign the unsigned APK before sideloading it. |
+
+The GitHub workflow uploads packages as workflow artifacts; it does not
+publish them to a release or sign them. Android APKs and app bundles are
+intentionally unsigned so they can be signed locally.
+
+## Building from source
+
+Clone the repository and its `common` submodule:
+
+```sh
+git clone --recurse-submodules https://github.com/albinoloverats/encrypt.git
+cd encrypt
+```
+
+The build requires CMake, a C compiler and build tool (`make` or Ninja), and
+`pkg-config`. Git is needed to clone the source with its submodule. For the
+graphical application, install the libraries in the table below. Set
+`BUILD_GUI=OFF` to build without GTK.
+
+| Platform | GTK 3 and GModule | libgcrypt | libcurl | liblzma (XZ) |
+| --- | --- | --- | --- | --- |
+| Arch Linux | `gtk3` | `libgcrypt` | `curl` | `xz` |
+| Debian / Ubuntu | `libgtk-3-dev` | `libgcrypt20-dev` | `libcurl4-openssl-dev` | `liblzma-dev` |
+| Fedora | `gtk3-devel` | `libgcrypt-devel` | `libcurl-devel` | `xz-devel` |
+| Slackware | `gtk+3` | `libgcrypt` | `curl` | `xz` |
+| FreeBSD | `gtk3` | `libgcrypt` | `curl` | `FreeBSD-xz` |
+| Solaris | `library/desktop/gtk3` | `system/library/security/libgcrypt` | `web/curl` | `compress/xz` |
+| macOS (MacPorts) | `gtk3` | `libgcrypt` | `curl` | `xz` |
+| Windows (MSYS2 UCRT64) | `gtk3` | `libgcrypt` | `curl` | `xz` |
+
+These are the application libraries, not the complete list of packages a
+minimal container may need. Distribution packaging also requires build and
+packaging tools, and Slackware's builder installs additional transitive GTK
+dependencies. For MSYS2, prefix each table package name with
+`mingw-w64-ucrt-x86_64-`. The Windows and macOS package details are below.
+Environment-specific Linux package lists are maintained in
+`.github/scripts/build-linux-package.sh`.
+
+To configure, build, and install into a local staging directory:
+
+```sh
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$PWD/stage" \
+  -DBUILD_GUI=ON \
+  -DBUILD_TESTS=OFF \
+  -DENABLE_COVERAGE=OFF
+cmake --build build --parallel
+cmake --install build
+```
+
+The staged executable is normally `stage/bin/encrypt`. The install location
+differs by platform: macOS creates `stage/encrypt.app`, Windows installs
+`stage/encrypt.exe`, and Solaris uses `stage/share/encrypt/bin/encrypt`.
+To install to the configured system prefix instead, omit
+`-DCMAKE_INSTALL_PREFIX` and run `sudo cmake --install build`.
+
+Tests are disabled in release builds. To build the test targets, install
+cmocka and configure with `-DBUILD_TESTS=ON`.
+
+### macOS build environment
+
+Install Xcode Command Line Tools and MacPorts, and make sure CMake is
+available (the GitHub-hosted runners already provide it). Install the
+application libraries from the table, plus `librsvg` for bundling the SVG
+resources:
+
+```sh
+sudo port install pkgconfig libgcrypt curl xz gtk3 librsvg
+```
+
+The workflow builds arm64 and x86_64 bundles separately and combines them
+into a universal installer.
+
+### Windows build environment
+
+Install MSYS2 and use its UCRT64 shell. The following installs the toolchain,
+application libraries from the table, and the extra bundling/installer
+tools:
+
+```sh
+pacman -S --needed \
+  git \
+  mingw-w64-ucrt-x86_64-cmake \
+  mingw-w64-ucrt-x86_64-gcc \
+  mingw-w64-ucrt-x86_64-ninja \
+  mingw-w64-ucrt-x86_64-pkgconf \
+  mingw-w64-ucrt-x86_64-gtk3 \
+  mingw-w64-ucrt-x86_64-libgcrypt \
+  mingw-w64-ucrt-x86_64-curl \
+  mingw-w64-ucrt-x86_64-xz \
+  mingw-w64-ucrt-x86_64-librsvg \
+  mingw-w64-ucrt-x86_64-nsis
+```
+
+Use the common CMake build above, adding `-G Ninja`. `librsvg` is needed for
+the application bundle and NSIS is needed to build the installer.
+
+### Android build environment
+
+Use Java 21 and the Gradle wrapper. The workflow builds with Android SDK
+platform `android-37.0` (preview channel 3) and build tools `37.0.0`; its
+Gradle dependencies are declared by the Android project.
+
+The exact runner setup and packaging commands for these platforms are in
+`.github/workflows/packages.yml`.
+
+## Building packages
+
+### GitHub Actions
+
+The **Build packages** workflow is started manually from the Actions tab. It
+asks for a bare version, such as `2027.01`, and checks out the matching
+`2027.01-desktop` and `2027.01-android` tags. The packages are uploaded as
+workflow artifacts when the run completes.
+
+The workflow builds Arch, Debian, Fedora, Slackware, Gentoo, FreeBSD,
+Solaris, Windows, macOS, and Android packages. The Linux container setup and
+build commands are in `.github/scripts/build-linux-package.sh` and
+`.github/scripts/build-gentoo-package.sh`; FreeBSD and Solaris use virtual
+machines. The workflow file is the canonical reference for all current
+packaging steps.
+
+### Building Linux packages locally
+
+The Linux packaging scripts use Docker to create the same distribution
+environments used by the workflow. From a checked-out source tree with its
+submodule initialized:
+
+```sh
+export GITHUB_WORKSPACE="$PWD"
+
+sh .github/scripts/build-linux-package.sh arch
+sh .github/scripts/build-linux-package.sh debian
+sh .github/scripts/build-linux-package.sh fedora
+sh .github/scripts/build-linux-package.sh slackware
+
+GITHUB_SHA=$(git rev-parse HEAD)
+export GITHUB_SHA
+sh .github/scripts/build-gentoo-package.sh
+```
+
+Each package is written under `packages/<distribution>/`. The scripts install
+the distribution's build and packaging prerequisites inside their
+containers. Docker must be installed and running.
+
+### Installing a Gentoo binary package
+
+Configure the directory containing the `.gpkg.tar` artifact as a Portage
+binary package directory, or copy it to
+`/var/cache/binpkgs/app-crypt/encrypt/`. Then refresh the binary package index
+and install the package, for example:
+
+```sh
+sudo emaint binhost --fix
+sudo emerge --ask --usepkgonly =app-crypt/encrypt-<version>
+```
+
+### Other package formats
+
+FreeBSD packages are built from the port in `pkg/freebsd`; the workflow passes
+the selected desktop tag as the source tag and pins `common` to the submodule
+revision from that tag. Solaris packages are assembled from a staged CMake
+install and published to a local IPS repository before being collected as a
+`.p5p` artifact. The Windows NSIS installer and macOS universal `.pkg` are
+built by the same workflow.
+
+The Android job builds release APKs and app bundles for both the free and
+paid applications. They are unsigned; sign the APKs locally before
+sideloading or distribute the signed app bundles through the appropriate
+store.

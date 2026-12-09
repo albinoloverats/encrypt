@@ -1,3 +1,9 @@
+This is an example encrypted file using container format version 2020.01.
+The current development version writes container format 2025.05 by default;
+the application release version is recorded separately in VERSION.
+Compatibility mode can write older container versions, whose layouts may
+differ.
+
 00000000: 3697 de5d 96fc a0fa c845 c2fa 95e2 f52d    6..].....E.....-    Standard file header (version 2020.01)
 00000010: 3230 3230 2e30 312e                        2020.01.
 

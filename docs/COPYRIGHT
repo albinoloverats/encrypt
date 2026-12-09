@@ -5,9 +5,9 @@ version 3 or later.
 
 Other components of encrypt are freely available under one free software
 licence or another:
- * The cryptographic libraries libgcrypt and gnu-crypto are Copyright of
-   The Free Software Foundation and available under the terms of the GNU
-   General Public License.
+ * libgcrypt  (used by desktop builds)  and GNU Crypto (used by Android)
+   are separate upstream projects.    Refer to the copyright and licence
+   notices distributed with the exact library versions used.
  * The Gimp Toolkit and the Gimp Drawing Kit (GTK and GDK) are Copyright
    The GNOME Foundation, and are available under terms of the GNU Lesser
    General Public License.
@@ -22,12 +22,10 @@ other projects:
  * asprintf() is from glibc and therefore (was) part of the GTK.
  * scandir() is Copyright Rich Felker, and covered by the MIT License.
 
-Likewise for functions not available on OS X:
+Likewise for functions not available on macOS:
  * strchrnul() is from GNU libc and Copyright Free Software Foundation.
 
 Parts of the Android UI have also been taken from existing projects:
- * The File Dialog is Copyright Alexander Ponomarev, and available under
-   the terms of the (3-clause) New BSD License.
  * The Double Progress Bar is Copyright Simão Mata and is covered by the
    Apache License, version 2.
 
