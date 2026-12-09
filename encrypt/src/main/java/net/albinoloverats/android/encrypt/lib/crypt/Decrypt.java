@@ -132,6 +132,8 @@ public class Decrypt extends Crypto
 				case _202001:
 				case _202201:
 				case _202401:
+				case _202505:
+				case _202701:
 				case CURRENT:
 					//kdfIterations = KDF_ITERATIONS_DEFAULT;
 					break;

@@ -132,6 +132,7 @@ public class Encrypt extends Crypto
 			case _202201:
 			case _202401:
 			case _202505:
+			case _202701:
 			case CURRENT:
 				if (kdfIterations == 0)
 					kdfIterations = KDF_ITERATIONS_DEFAULT;
