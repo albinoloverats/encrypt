@@ -228,6 +228,8 @@ static void *process(void *ptr)
 		case VERSION_2024_01:
 			__attribute__((fallthrough)); /* allow fall-through */
 		case VERSION_2025_05:
+			__attribute__((fallthrough)); /* allow fall-through */
+		case VERSION_2027_01:
 			//c->kdf_iterations = KEY_ITERATIONS_DEFAULT;
 			break;
 		default:

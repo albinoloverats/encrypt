@@ -152,7 +152,8 @@ typedef enum
 	VERSION_2022_01,     /*!< Version 2022.01 */
 	VERSION_2024_01,     /*!< Version 2024.01 */
 	VERSION_2025_05,     /*!< Version 2025.05 */
-	VERSION_CURRENT = VERSION_2025_05 /*!< Next release / current development version */
+	VERSION_2027_01,     /*!< Version 2027.01 */
+	VERSION_CURRENT = VERSION_2027_01 /*!< Next release / current development version */
 }
 version_e;
 

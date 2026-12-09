@@ -271,6 +271,8 @@ extern crypto_s *encrypt_init(const char * const restrict i,
 		case VERSION_2024_01:
 			__attribute__((fallthrough)); /* allow fall-through */
 		case VERSION_2025_05:
+			__attribute__((fallthrough)); /* allow fall-through */
+		case VERSION_2027_01:
 			z->kdf_iterations = n ? : KEY_ITERATIONS_DEFAULT;
 		// case VERSION_CURRENT:
 			/*
@@ -328,6 +330,8 @@ static void *process(void *ptr)
 		case VERSION_2024_01:
 			__attribute__((fallthrough)); /* allow fall-through */
 		case VERSION_2025_05:
+			__attribute__((fallthrough)); /* allow fall-through */
+		case VERSION_2027_01:
 			__attribute__((fallthrough)); /* allow fall-through */
 		default:
 			/* no changes */
