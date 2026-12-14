@@ -15,6 +15,6 @@ mkdir -p packages/macos
 pkgbuild \
 	--component "${PWD}/stage/encrypt.app" \
 	--install-location /Applications \
-	--identifier org.albinoloverats.encrypt \
+	--identifier net.albinoloverats.encrypt \
 	--version "${version}" \
 	"packages/macos/encrypt-${version}-universal.pkg"

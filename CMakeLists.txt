@@ -239,7 +239,7 @@ if(APPLE AND BUILD_GUI)
 
 	set_target_properties(encrypt PROPERTIES
 		MACOSX_BUNDLE_BUNDLE_NAME "Encrypt"
-		MACOSX_BUNDLE_GUI_IDENTIFIER "org.albinoloverats.encrypt"
+		MACOSX_BUNDLE_GUI_IDENTIFIER "net.albinoloverats.encrypt"
 		MACOSX_BUNDLE_ICON_FILE "encrypt.icns")
 endif()
 
