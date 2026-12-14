@@ -123,12 +123,16 @@ int main(int argc, char **argv)
 	#endif
 	list_add(args, &((config_named_s){ 0x1, "key-source",     _("key source"), _("Key data source"),                                                                                                       { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, false, false, true,  false }));
 	list_add(args, &((config_named_s){ 0x2, "compress",       NULL,            _("Compress the plain text using the xz algorithm"),                                                                        { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, false, false, true,  false }));
+#define ALGORITHM_OPTIONS_REQUIRED false
+#else
+#define ALGORITHM_OPTIONS_REQUIRED true
 #endif
 	list_add(args, &((config_named_s){ 'u', "no-cli",         NULL,            _("Do not display the CLI progress bar"),                                                                                   { CONFIG_ARG_REQ_BOOLEAN, { .boolean = false                  } }, false, false, false, false }));
-	list_add(args, &((config_named_s){ 'c', "cipher",         _("algorithm"),  _("Algorithm to use to encrypt data; use ‘list’ to show available cipher algorithms"),                                      { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, true,  false, false, false }));
-	list_add(args, &((config_named_s){ 's', "hash",           _("algorithm"),  _("Hash algorithm to generate key; use ‘list’ to show available hash algorithms"),                                          { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, true,  false, false, false }));
-	list_add(args, &((config_named_s){ 'm', "mode",           _("mode"),       _("The encryption mode to use; use ‘list’ to show available cipher modes"),                                                 { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, true,  false, false, false }));
-	list_add(args, &((config_named_s){ 'a', "mac",            _("mac"),        _("The MAC algorithm to use; use ‘list’ to show available MACs"),                                                           { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, true,  false, false, false }));
+	list_add(args, &((config_named_s){ 'c', "cipher",         _("algorithm"),  _("Algorithm to use to encrypt data; use ‘list’ to show available cipher algorithms"),                                      { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, ALGORITHM_OPTIONS_REQUIRED, false, false, false }));
+	list_add(args, &((config_named_s){ 's', "hash",           _("algorithm"),  _("Hash algorithm to generate key; use ‘list’ to show available hash algorithms"),                                          { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, ALGORITHM_OPTIONS_REQUIRED, false, false, false }));
+	list_add(args, &((config_named_s){ 'm', "mode",           _("mode"),       _("The encryption mode to use; use ‘list’ to show available cipher modes"),                                                 { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, ALGORITHM_OPTIONS_REQUIRED, false, false, false }));
+	list_add(args, &((config_named_s){ 'a', "mac",            _("mac"),        _("The MAC algorithm to use; use ‘list’ to show available MACs"),                                                           { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, ALGORITHM_OPTIONS_REQUIRED, false, false, false }));
+#undef ALGORITHM_OPTIONS_REQUIRED
 	list_add(args, &((config_named_s){ 'i', "kdf-iterations", _("iterations"), _("Number of iterations the KDF should use"),                                                                               { CONFIG_ARG_REQ_INTEGER, { .integer = KEY_ITERATIONS_DEFAULT } }, false, false, false, false }));
 	list_add(args, &((config_named_s){ 'k', "key",            _("key file"),   _("File whose data will be used to generate the key"),                                                                      { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, false, false, false, false }));
 	list_add(args, &((config_named_s){ 'p', "password",       _("password"),   _("Password used to generate the key"),                                                                                     { CONFIG_ARG_REQ_STRING,  { .string  = NULL                   } }, false, false, false, false }));
@@ -451,6 +455,35 @@ int main(int argc, char **argv)
 #endif /* BUILD_GUI */ /* we couldn’t create the gui, so revert back to command line */
 
 #if !defined _WIN32 /* it’s GUI or nothing for Windows */
+	#if defined BUILD_GUI
+	if (!dude)
+	{
+		bool missing = false;
+		iter_t required = list_iterator(args);
+		while (list_has_next(required))
+		{
+			config_named_s *arg = (config_named_s *)list_get_next(required);
+			bool present;
+			switch (arg->short_option)
+			{
+				case 'c': present = cipher != NULL; break;
+				case 's': present = hash != NULL; break;
+				case 'm': present = mode != NULL; break;
+				case 'a': present = mac != NULL; break;
+				default: continue;
+			}
+			arg->required = true;
+			if (!present)
+			{
+				cli_eprintf("Missing required argument \"%s\"\n", arg->description);
+				missing = true;
+			}
+		}
+		free(required);
+		if (missing)
+			config_show_usage(args, extra);
+	}
+	#endif /* BUILD_GUI */
 	/*
 	 * get raw key data in form of password/phrase, key file
 	 */

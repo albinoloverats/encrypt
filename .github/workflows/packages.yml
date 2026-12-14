@@ -15,19 +15,38 @@ on:
           - tags
           - branch-heads
         default: tags
+      build_set:
+        description: Select all targets or one package target
+        required: true
+        type: choice
+        options:
+          - all
+          - linux
+          - arch
+          - debian
+          - fedora
+          - gentoo
+          - slackware
+          - windows
+          - freebsd
+          - solaris
+          - macos
+          - android
+        default: all
 
 permissions:
   contents: read
 
 jobs:
   linux:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'linux' || inputs.build_set == 'arch' || inputs.build_set == 'debian' || inputs.build_set == 'fedora' || inputs.build_set == 'gentoo' || inputs.build_set == 'slackware' }}
     name: Build Linux package (${{ matrix.package }})
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.package == 'gentoo' && 240 || 90 }}
     strategy:
       fail-fast: false
       matrix:
-        package: [arch, debian, fedora, gentoo, slackware]
+        package: ${{ fromJSON((inputs.build_set == 'all' || inputs.build_set == 'linux') && '["arch","debian","fedora","gentoo","slackware"]' || format('["{0}"]', inputs.build_set)) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,6 +64,7 @@ jobs:
           retention-days: 14
 
   windows:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'windows' }}
     name: Build Windows installer
     runs-on: windows-2025
     timeout-minutes: 90
@@ -90,6 +110,7 @@ jobs:
           retention-days: 14
 
   freebsd:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'freebsd' }}
     name: Build FreeBSD package
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -124,6 +145,7 @@ jobs:
           retention-days: 14
 
   solaris:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'solaris' }}
     name: Build Solaris package
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -156,6 +178,7 @@ jobs:
           retention-days: 14
 
   macos-build:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'macos' }}
     name: Build macOS application (${{ matrix.arch }})
     strategy:
       fail-fast: false
@@ -198,6 +221,7 @@ jobs:
           retention-days: 7
 
   macos-package:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'macos' }}
     name: Build universal macOS package
     needs: macos-build
     runs-on: macos-15
@@ -228,6 +252,7 @@ jobs:
           retention-days: 14
 
   android:
+    if: ${{ inputs.build_set == 'all' || inputs.build_set == 'android' }}
     name: Build Android apps (free and paid)
     runs-on: ubuntu-latest
     timeout-minutes: 45

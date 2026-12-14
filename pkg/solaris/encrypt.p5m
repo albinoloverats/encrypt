@@ -2,7 +2,7 @@ dir group=bin mode=0755 owner=root path=usr/share/zsh
 dir group=bin mode=0755 owner=root path=usr/share/man
 dir group=bin mode=0755 owner=root path=usr/share/encrypt
 dir group=bin mode=0755 owner=root path=usr/share/pixmaps
-dir group=bin mode=0755 owner=root path=usr/share/applications
+dir group=other mode=0755 owner=root path=usr/share/applications
 dir group=bin mode=0755 owner=root path=usr/share/bash-completion
 dir group=bin mode=0755 owner=root path=usr/share/zsh/site-functions
 file usr/share/zsh/site-functions/_encrypt group=bin mode=0644 owner=root path=usr/share/zsh/site-functions/_encrypt
