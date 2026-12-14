@@ -305,7 +305,7 @@ int main(int argc, char **argv)
 	#endif /* ! _WIN32 */
 
 	#if defined __APPLE__
-		configure_pixbuf_loaders();
+		configure_mac_resources();
 	#endif
 
 		if (gtk_init_check(&argc, &argv))

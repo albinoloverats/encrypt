@@ -12,6 +12,6 @@ sudo /opt/local/bin/port install \
 	glib2 +quartz \
 	libepoxy +quartz \
 	gtk3 +quartz \
-	librsvg
+	librsvg adwaita-icon-theme hicolor-icon-theme
 test -x /opt/local/bin/gdk-pixbuf-query-loaders
 test -f /opt/local/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so

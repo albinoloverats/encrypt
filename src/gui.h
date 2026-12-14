@@ -269,7 +269,7 @@ extern void set_status_bar(GtkStatusbar *b, const char *s);
 #if defined __APPLE__
 extern char *get_mac_path(char *s);
 
-extern void configure_pixbuf_loaders(void);
+extern void configure_mac_resources(void);
 
 #define get_mac_resource_path()  get_mac_path("Resources")
 #define get_mac_framework_path() get_mac_path("Frameworks")

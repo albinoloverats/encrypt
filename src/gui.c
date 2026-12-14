@@ -134,14 +134,30 @@ static void remove_pixbuf_cache(void)
 	unlink(pixbuf_cache_path);
 }
 
-extern void configure_pixbuf_loaders(void)
+extern void configure_mac_resources(void)
 {
 	const char *placeholder = "@ENCRYPT_FRAMEWORKS@";
+	char *resource_path = get_mac_resource_path();
 	char *framework_path = get_mac_framework_path();
 	char *cache_path = get_mac_cache_path();
 
-	if (!framework_path || !cache_path)
+	if (!resource_path || !framework_path || !cache_path)
 		die(_("Unable to determine application bundle paths"));
+
+	char *schema_path = m_strdupf("%s/glib-2.0/schemas", resource_path);
+	char *data_path = m_strdupf("%s/share", resource_path);
+	const char *existing_data_dirs = getenv("XDG_DATA_DIRS");
+	char *data_dirs = existing_data_dirs && *existing_data_dirs
+		? m_strdupf("%s:%s", data_path, existing_data_dirs)
+		: m_strdupf("%s", data_path);
+	if (setenv("GSETTINGS_SCHEMA_DIR", schema_path, 1) != 0 ||
+		setenv("XDG_DATA_DIRS", data_dirs, 1) != 0)
+		die(_("Unable to configure application data paths"));
+
+	free(resource_path);
+	free(schema_path);
+	free(data_path);
+	free(data_dirs);
 
 	FILE *input = fopen(cache_path, "rb");
 	if (!input)

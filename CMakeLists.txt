@@ -237,6 +237,24 @@ if(APPLE AND BUILD_GUI)
 		message(FATAL_ERROR "Could not find the GdkPixbuf SVG loader")
 	endif()
 
+	set(GLIB_SCHEMA_SOURCE "/opt/local/share/glib-2.0/schemas")
+	find_file(GLIB_COMPILED_SCHEMAS
+		NAMES gschemas.compiled
+		PATHS "${GLIB_SCHEMA_SOURCE}"
+		NO_DEFAULT_PATH)
+	if(NOT GLIB_COMPILED_SCHEMAS)
+		message(FATAL_ERROR "Could not find compiled GSettings schemas")
+	endif()
+
+	set(MACOS_ICON_THEMES
+		"/opt/local/share/icons/Adwaita"
+		"/opt/local/share/icons/hicolor")
+	foreach(_theme IN LISTS MACOS_ICON_THEMES)
+		if(NOT IS_DIRECTORY "${_theme}")
+			message(FATAL_ERROR "Could not find icon theme: ${_theme}")
+		endif()
+	endforeach()
+
 	set_target_properties(encrypt PROPERTIES
 		MACOSX_BUNDLE_BUNDLE_NAME "Encrypt"
 		MACOSX_BUNDLE_GUI_IDENTIFIER "net.albinoloverats.encrypt"
@@ -305,6 +323,13 @@ if(APPLE AND BUILD_GUI)
 	install(FILES "${GDK_PIXBUF_SVG_LOADER}"
 		DESTINATION encrypt.app/Contents/Frameworks
 		PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
+	install(DIRECTORY "${GLIB_SCHEMA_SOURCE}/"
+		DESTINATION encrypt.app/Contents/Resources/glib-2.0/schemas
+		FILES_MATCHING PATTERN "*.gschema.xml")
+	install(FILES "${GLIB_COMPILED_SCHEMAS}"
+		DESTINATION encrypt.app/Contents/Resources/glib-2.0/schemas)
+	install(DIRECTORY ${MACOS_ICON_THEMES}
+		DESTINATION encrypt.app/Contents/Resources/share/icons)
 
 	set(_install_name_tool_wrapper "${CMAKE_CURRENT_BINARY_DIR}/install-name-tool-wrapper.sh")
 	configure_file(
