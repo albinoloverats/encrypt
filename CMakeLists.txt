@@ -437,6 +437,12 @@ if(APPLE AND BUILD_GUI)
 		verify_app("${_bundle}")
 	]])
 elseif(NOT WIN32)
+	file(READ "${CMAKE_CURRENT_SOURCE_DIR}/etc/encrypt.glade" _encrypt_glade)
+	string(REPLACE "/usr/local/share/pixmaps"
+		"${CMAKE_INSTALL_FULL_DATADIR}/pixmaps"
+		_encrypt_glade "${_encrypt_glade}")
+	file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/encrypt.glade" "${_encrypt_glade}")
+
 	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
 		set(ENCRYPT_BINDIR "${CMAKE_INSTALL_DATADIR}/encrypt/bin")
 	else()
@@ -462,7 +468,11 @@ elseif(NOT WIN32)
 			message(FATAL_ERROR \"Could not install decrypt symlink: \${_symlink_result}\")
 		endif()
 	")
-	install(FILES etc/encrypt.glade etc/encryptrc etc/magic DESTINATION "${CMAKE_INSTALL_DATADIR}/encrypt")
+	install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/generated/encrypt.glade"
+		etc/encryptrc
+		etc/magic
+		DESTINATION "${CMAKE_INSTALL_DATADIR}/encrypt")
 	if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
 		install(FILES etc/encrypt-solaris.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" RENAME encrypt.desktop)
 	else()
