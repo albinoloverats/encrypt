@@ -41,6 +41,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -59,6 +60,28 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: coverage
+          name: github-pages-${{ github.run_attempt }}
+      - name: wait-for-pages-artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          attempt=1
+          while [ "$attempt" -le 20 ]; do
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq '.artifacts[] | select(.expired == false) | .name' |
+              grep -Fxq "$ARTIFACT_NAME"; then
+              echo "Pages artifact is available."
+              exit 0
+            fi
+            echo "Waiting for Pages artifact metadata ($attempt/20)..."
+            sleep 3
+            attempt=$((attempt + 1))
+          done
+          echo "Pages artifact '$ARTIFACT_NAME' did not appear in the Actions API." >&2
+          exit 1
       - name: deploy-pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

@@ -20,6 +20,7 @@ build:
   artifacts:
     paths:
       - build/encrypt
+      - build/decrypt
       - build/coverage/
     reports:
       coverage_report:
