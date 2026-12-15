@@ -1,6 +1,6 @@
 /*
  * encrypt ~ a simple, multi-OS encryption utility
- * Copyright © 2005-2026, albinoloverats ~ Software Development
+ * Copyright © 2005-2027, albinoloverats ~ Software Development
  * email: encrypt@albinoloverats.net
  *
  * This program is free software: you can redistribute it and/or modify
@@ -157,7 +157,7 @@ static const version_s VERSIONS[] =
 	{ "2024.01", 0x2e4155524f52412ellu },
 	{ "2025.05", 0x323032352e30352ellu },
 	{ "2027.01", 0x4e4154414c49452ellu },
-	{ "CURRENT", 0x323032352e30352ellu }
+	{ "CURRENT", 0x4e4154414c49452ellu }
 };
 
 extern void execute(crypto_s *c)

@@ -1,4 +1,4 @@
-# Copyright © 2005-2026 albinoloverats ~ Software Development
+# Copyright © 2005-2027 albinoloverats ~ Software Development
 
 EAPI=8
 
