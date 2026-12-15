@@ -111,6 +111,10 @@ endif()
 set(APPLICATION_DEFINITIONS ${COMPILE_DEFINITIONS})
 if(BUILD_GUI)
 	list(APPEND APPLICATION_DEFINITIONS BUILD_GUI)
+	if(NOT WIN32 AND NOT APPLE)
+		list(APPEND APPLICATION_DEFINITIONS
+			"GLADE_UI_FILE_DEFAULT=\"${CMAKE_INSTALL_FULL_DATADIR}/encrypt/encrypt.glade\"")
+	endif()
 endif()
 
 # These builds target GCC- and Clang-compatible toolchains. Keep the

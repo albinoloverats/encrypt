@@ -86,7 +86,9 @@ extern char *gui_file_hack_output;
 #include "src/config.h"
 
 #if !defined _WIN32 && !defined __APPLE__
-	#define GLADE_UI_FILE_DEFAULT "/usr/local/share/encrypt/encrypt.glade"
+	#ifndef GLADE_UI_FILE_DEFAULT
+		#define GLADE_UI_FILE_DEFAULT "/usr/local/share/encrypt/encrypt.glade"
+	#endif
 	#define GLADE_UI_FILE_BACKUP  "etc/encrypt.glade"
 #elif defined __APPLE__
 	#define GLADE_UI_FILE_DEFAULT "encrypt_mac.glade"
