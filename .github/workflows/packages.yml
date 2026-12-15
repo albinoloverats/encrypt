@@ -293,10 +293,10 @@ jobs:
             test -n "$(find "${app}/build/outputs/bundle/release" -maxdepth 1 -type f -name '*.aab' -print -quit)"
           done
 
-      - name: Upload unsigned Android release artifacts
+      - name: Upload Android release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: encrypt-android-unsigned-${{ github.run_number }}
+          name: encrypt-android-${{ github.run_number }}
           path: |
             encrypt-free/build/outputs/apk/release/*.apk
             encrypt-free/build/outputs/bundle/release/*.aab
