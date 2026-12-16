@@ -26,7 +26,11 @@ encrypt - 2027.01                                       XXth XXXXXX 202X
 * Correct symlink handling, compressed EOF behavior, and CLI exit/status
   handling
 * Unify build configuration
-* Switch to GTK-Quartz on macOS (removes separate XCode project)
+* Switch to GTK-Quartz on macOS (removes separate Xcode project)
+* Resolve  Glade UI  and image paths  from the configured install prefix
+  Linux systems
+* Fix  macOS  GUI startup, and universal installer;  bundle the required
+  GSettings schemas and icon themes and fix the application identifier
 
 ### Android
 

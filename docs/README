@@ -10,10 +10,11 @@ desktop and mobile systems.  The desktop application provides both a GTK
 interface and command-line capabilities; Android is provided as a native
 application.
 
-The Github packaging workflow can build packages or installers for Arch,
+The GitHub packaging workflow can build packages or installers for Arch,
 Debian, Fedora, Slackware, Gentoo, FreeBSD, Solaris, Windows, macOS, and
 Android.   Workflow artifacts are not automatically published to package
-repositories or GitHub Releases.
+repositories or  GitHub Releases.  It defaults to all targets,  with  an
+option to select a single platform or package target using `build_set`.
 
 The available algorithms depend on the cryptographic library used by the
 build. Check that the systems you use support the cipher and options you
@@ -32,9 +33,12 @@ Compiling
     cmake --build build
 
 Please see  `docs/INSTALL`  for build dependencies and platform-specific
-instructions. To stage an installation locally:
+instructions.  To stage an installation locally,  set the install prefix
+when configuring so the GUI resource paths match the staged files:
 
-    cmake --install build --prefix "$PWD/stage"
+    cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$PWD/stage"
+    cmake --build build
+    cmake --install build
 
 Optional build types:  debug and debug-with-encryption can be configured
 with the following:
